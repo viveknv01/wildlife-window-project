@@ -45,7 +45,11 @@
     { name: 'Ruddy mongoose', kind: 'mongoose', binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 0.62, speedMul: 1.4, color: '#b65a32' },
     { name: 'Large grey babbler', kind: 'smallBird', sub: 'greyBabbler', binocularOnly: true, rarity: 'Common', weight: 6, scale: 0.86, speedMul: 0.85, color: '#8a8d90', group: [2, 4] },
     { name: 'Hooded pitta', kind: 'smallBird', sub: 'hoodedPitta', binocularOnly: true, rarity: 'Rare', weight: 1.2, scale: 0.72, speedMul: 0.9, color: '#2f8a46' },
-    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, rarity: 'Uncommon', weight: 3.5, scale: 0.72, color: '#b86a32' }
+    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, rarity: 'Uncommon', weight: 3.5, scale: 0.72, color: '#b86a32' },
+    // Monkeys: habitat is chosen per visit (ground or branch). Branch instances are optics-only.
+    { name: 'Bonnet macaque', kind: 'monkey', sub: 'bonnet', rarity: 'Common', weight: 14, scale: 0.78, color: '#b08a5a', group: [3, 6], groundChance: 0.70 },
+    { name: 'Nilgiri langur', kind: 'monkey', sub: 'nilgiri', rarity: 'Rare', weight: 3.5, scale: 0.82, color: '#2c2a28', group: [2, 4], groundChance: 0.35 },
+    { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 }
   ];
   // hide: true drops a species from spawn and the test gallery. Larger animals use the regular table; small wildlife has its own quiet schedule.
   const playable = animals.filter(a => !a.hide);
@@ -339,6 +343,42 @@
         }
         return list;
       }
+    },
+    {
+      name: 'Monkeys playing on the ground',
+      rarity: 'Common',
+      weight: 8,
+      hint: 'A lively rustle in the grass',
+      title: 'Monkeys at play',
+      text: 'Bonnet macaques tumble and chase quietly in the clearing.',
+      build: (w, h, sc) => buildPlayingMonkeys(w, h, sc)
+    },
+    {
+      name: 'Canopy leaps',
+      rarity: 'Common',
+      weight: 7,
+      hint: 'Leaves shiver in one crown',
+      title: 'Leaps in the canopy',
+      text: 'Monkeys hop between branches of the same tree, then sit again.',
+      build: (w, h, sc) => buildCanopyLeaps(w, h, sc)
+    },
+    {
+      name: 'Relaxed clearing',
+      rarity: 'Common',
+      weight: 6,
+      hint: 'The clearing rests in the sun',
+      title: 'A quiet mixed gathering',
+      text: 'Deer, monkeys, and a peacock linger together. Sometimes a boar or a gaur joins them.',
+      build: (w, h, sc) => buildRelaxedClearing(w, h, sc, false)
+    },
+    {
+      name: 'Calm clearing startled',
+      rarity: 'Very rare',
+      weight: 1,
+      hint: 'Stillness, then a warning on the breeze',
+      title: 'The clearing startles',
+      text: 'A calm mix of animals is already resting when a predator walks in and the prey bolt.',
+      build: (w, h, sc) => buildRelaxedClearing(w, h, sc, true)
     }
   ];
 
@@ -351,6 +391,8 @@
 
   let w = 900, h = 520, dpr = 1, last = 0, creatures = [], nextSpawn = 2.2, nextSmall = 5, elapsed = 0, toastTimer = 0, wind = 0;
   let perchTrees = [];
+  let branchSeats = [];
+  let pendingAnnounce = null;
   let activeEvent = null;
   let eventCooldown = 0;
   let pointer = { x: 0, y: 0 };
@@ -397,10 +439,11 @@
     rabbit: ['graze', 'graze', 'wait', 'walk', 'rest'],
     mongoose: ['walk', 'walk', 'wait', 'graze', 'drink'],
     smallBird: ['graze', 'graze', 'walk', 'walk', 'wait'],
-    squirrel: ['eat', 'wait']
+    squirrel: ['eat', 'wait'],
+    monkey: ['wait', 'walk', 'sit', 'graze']
   };
   // Local Y of the feet for each kind (used for the lying-down pose)
-  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8 };
+  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8, monkey: 16 };
 
   let gaitAmp = 1;              // 1 while walking, 0 while standing still (scales leg swing)
   let wasEmpty = true, emptyFor = 0, gatherTier = 0;
@@ -437,6 +480,87 @@
   const isShown = a => !a.binocularOnly || opticsOn() || !!testMode;
   // What the player can actually see right now: inside the viewfinder, or anywhere in the window without optics
   const isSeen = a => opticsOn() ? inViewfinder(a) : inView(a) && isShown(a);
+  // Body fully inside the window (not clipped at the edge) or fully inside the lens / viewfinder
+  function fullyInWindow(a) {
+    if (!a) return false;
+    const margin = w * 0.1;
+    const half = 22 * (a.scale || 1);
+    return a.x - half > margin && a.x + half < w - margin && a.y > h * 0.04 && a.y < h * 0.92;
+  }
+  function fullyInViewfinder(a) {
+    const z = opticsZoom();
+    const body = 14 * (a.scale || 1);
+    if (camera) {
+      const s = viewfinderSize();
+      return Math.abs(a.x - aim.x) + body < s.w / (2 * z) && Math.abs(a.y - aim.y) + body < s.h / (2 * z);
+    }
+    return aimDist(a) + body < lensRadius() / z;
+  }
+  const groundZoneOf = x => x < w * 0.38 ? 'left' : x > w * 0.62 ? 'right' : 'centre';
+  const zoneHomeX = zone => zone === 'left' ? rand(w * 0.16, w * 0.32) : zone === 'right' ? rand(w * 0.68, w * 0.84) : rand(w * 0.4, w * 0.6);
+  function seatKey(treeIndex, seatIndex) { return treeIndex + ':' + seatIndex; }
+  function occupiedBranchKeys() {
+    const set = new Set();
+    for (const c of creatures) {
+      if (c.gone || !c.perch || c.treeIndex == null || c.seatIndex == null) continue;
+      set.add(seatKey(c.treeIndex, c.seatIndex));
+      if (c.hop) set.add(seatKey(c.treeIndex, c.hop.seatIndex));
+    }
+    return set;
+  }
+  function occupiedGroundZones() {
+    const set = new Set();
+    for (const c of creatures) {
+      if (c.gone || c.fly || c.perch || c.kind !== 'monkey') continue;
+      set.add(c.groundZone || groundZoneOf(c.homeX != null ? c.homeX : c.x));
+    }
+    return set;
+  }
+  function claimGroundZone() {
+    const occ = occupiedGroundZones();
+    const free = ['left', 'centre', 'right'].filter(z => !occ.has(z));
+    if (!free.length) return null;
+    return free[Math.floor(Math.random() * free.length)];
+  }
+  function claimBranchTroop(count) {
+    const occ = occupiedBranchKeys();
+    const free = branchSeats.filter(s => !occ.has(seatKey(s.treeIndex, s.seatIndex)));
+    const byTree = new Map();
+    for (const s of free) {
+      if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, []);
+      byTree.get(s.treeIndex).push(s);
+    }
+    let best = null;
+    for (const seats of byTree.values()) {
+      if (seats.length >= count && (!best || seats.length < best.length)) best = seats;
+    }
+    if (best) return best.slice().sort((a, b) => a.seatIndex - b.seatIndex).slice(0, count);
+    if (!free.length) return null;
+    return free.slice(0, Math.min(count, free.length));
+  }
+  // A spare perch on the same crown, clear of every animal already sitting there.
+  function addEmptyBranch(treeIndex) {
+    const tree = perchTrees[treeIndex];
+    if (!tree) return null;
+    const existing = branchSeats.filter(s => s.treeIndex === treeIndex);
+    let seatIndex = 0;
+    for (const s of existing) seatIndex = Math.max(seatIndex, s.seatIndex + 1);
+    const ang = -2.4 + existing.length * 1.2;
+    const seat = {
+      treeIndex,
+      seatIndex,
+      x: tree.x + Math.cos(ang) * tree.r * 0.95,
+      y: tree.y + Math.sin(ang) * tree.r * 0.62,
+      r: tree.r
+    };
+    branchSeats.push(seat);
+    return seat;
+  }
+  function monkeyCoat(sub) {
+    if (sub === 'nilgiri') return { name: 'Nilgiri langur', color: '#2c2a28', scale: 0.82 };
+    if (sub === 'hanuman') return { name: 'Hanuman langur', color: '#d8d0c4', scale: 0.86 };
+    return { name: 'Bonnet macaque', color: '#b08a5a', scale: 0.78 };
+  }
   const hasMainAnimals = () => creatures.some(c => !c.binocularOnly);
   // Gathering labels only — does not change predator flee, events, or spawn behaviour beyond soft crowd chance.
   // Species: 5+ Rare, 8+ Very rare. Animals: 9+ Rare, 16+ Very rare, 30+ Legendary. Take the higher tier.
@@ -638,7 +762,22 @@
     }
     perchTrees = trees.map((tr, i) => {
       const r = h * (0.095 + hash(i + 130) * 0.03);
-      return { x: tr.x, y: tr.top + h * 0.02 + r * 0.38, r };
+      return { x: tr.x, y: tr.top + h * 0.02 + r * 0.38, r, treeIndex: i };
+    });
+    branchSeats = [];
+    perchTrees.forEach((tr, i) => {
+      const n = 3;
+      const spots = [[-1.05, 0.22], [0.02, -0.7], [1.15, 0.28]];
+      for (let s = 0; s < n; s++) {
+        const o = spots[s];
+        branchSeats.push({
+          treeIndex: i,
+          seatIndex: s,
+          x: tr.x + o[0] * tr.r,
+          y: tr.y + o[1] * tr.r,
+          r: tr.r
+        });
+      }
     });
     trunk(g, w * 0.012, h * 0.65, -10, Math.max(12, h * 0.05), '#343b2c', 51);
     trunk(g, w * 0.99, h * 0.665, -10, Math.max(12, h * 0.045), '#3a3a2b', 67);
@@ -809,6 +948,28 @@
       disc(ctx, mx, my, 0.9 + hash(i + 60) * 0.7);
     }
     ctx.fill();
+    if (!throughLens) drawCrownRustle(t);
+  }
+
+  // Soft leaf motion on crowns that hold a branch monkey. No silhouette — motion only.
+  function drawCrownRustle(t) {
+    const seen = new Set();
+    for (const c of creatures) {
+      if (c.gone || c.kind !== 'monkey' || !c.perch || c.treeIndex == null) continue;
+      if (seen.has(c.treeIndex)) continue;
+      seen.add(c.treeIndex);
+      const tree = perchTrees[c.treeIndex];
+      if (!tree) continue;
+      ctx.save();
+      ctx.translate(tree.x, tree.y - tree.r * 0.35);
+      ctx.globalAlpha = 0.72;
+      for (let k = 0; k < 6; k++) {
+        const sway = Math.sin(t * 2.8 + c.phase + k * 0.9) * 0.42;
+        const ang = -0.7 + k * 0.28 + sway;
+        drawLeaf((k - 2.5) * tree.r * 0.16, tree.r * 0.05, ang, tree.r * 0.34, k % 2 ? '#6a9a58' : '#3e6840');
+      }
+      ctx.restore();
+    }
   }
 
   // A broad leaf from its base to its tip, with a pale midrib
@@ -2561,6 +2722,95 @@
     ctx.restore();
   }
 
+  // Bonnet macaque, Nilgiri langur, or Hanuman langur — ground or perched
+  function drawMonkey(a, t) {
+    const sub = a.sub || 'bonnet';
+    const body = a.color || '#b08a5a';
+    const face = sub === 'hanuman' ? '#1a1816' : sub === 'nilgiri' ? '#161412' : '#f0d2b0';
+    const cap = sub === 'bonnet' ? '#3a2c22' : null;
+    const limb = sub === 'hanuman' ? '#2a2826' : shadeHex(body, -0.28);
+    const belly = sub === 'hanuman' ? '#f3eee4' : sub === 'nilgiri' ? '#3e3a36' : '#e4c4a0';
+    const perched = !!(a.perch || a.state === 'perch');
+    const leaping = !!(a.hop);
+    let arc = 0;
+    if (leaping && a.hop.fromX != null) {
+      const total = Math.hypot(a.hop.x - a.hop.fromX, a.hop.y - a.hop.fromY) || 1;
+      const left = Math.hypot(a.hop.x - a.x, a.hop.y - a.y);
+      const u = clamp(1 - left / total, 0, 1);
+      arc = Math.sin(u * Math.PI) * 16;
+    }
+    const sitting = !leaping && (perched || a.activity === 'sit');
+    const playing = a.activity === 'play' && !leaping;
+    const hop = playing ? Math.abs(Math.sin(t * 7.5 + a.phase)) * 6 : 0;
+    const step = a.moving ? Math.sin(t * 8 + a.phase) : Math.sin(t * 1.6 + a.phase) * 0.15;
+
+    if (perched && !leaping) drawPerchBranch();
+    else if (!perched) drawShadow(11, 2.6, 13);
+    ctx.translate(0, -hop - arc);
+
+    ctx.strokeStyle = shadeHex(body, -0.18);
+    ctx.lineWidth = 2.3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-7, 1);
+    const tailLift = Math.sin(t * 2.1 + a.phase) * 3 + (playing ? 4 : 0);
+    ctx.quadraticCurveTo(-16, -6, -8, -15 + tailLift);
+    ctx.stroke();
+
+    ctx.strokeStyle = limb;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    if (sitting) {
+      ctx.moveTo(-2, 4); ctx.lineTo(-7, 8); ctx.lineTo(-3, 11);
+      ctx.moveTo(3, 4); ctx.lineTo(8, 9);
+    } else {
+      ctx.moveTo(-2, 3); ctx.lineTo(-2 + step * 5, 12);
+      ctx.moveTo(3, 3); ctx.lineTo(3 - step * 5, 12);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = coat(body, -8, 8);
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 8.2, 6.4, perched && !leaping ? 0.35 : leaping ? -0.35 : -0.12, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = belly;
+    ctx.beginPath();
+    ctx.ellipse(1.4, 2.6, 4.4, 3.1, -0.05, 0, Math.PI);
+    ctx.fill();
+
+    ctx.strokeStyle = limb;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(1, -1); ctx.lineTo(7, playing ? -2 - hop * 0.15 : 4 + step);
+    ctx.moveTo(-2, -1); ctx.lineTo(-7, 3 - step);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(6.2, -5.4);
+    if (a.headDrop) ctx.rotate(0.45);
+    ctx.fillStyle = shadeHex(body, -0.06);
+    ctx.beginPath();
+    ctx.arc(-0.4, 0, 4.3, 0, TAU);
+    ctx.fill();
+    if (cap) {
+      ctx.fillStyle = cap;
+      ctx.beginPath();
+      ctx.arc(-0.2, -0.8, 3.5, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+    }
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.ellipse(1.3, 0.5, 2.5, 2.7, 0.08, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#14110e';
+    ctx.beginPath();
+    ctx.arc(0.7, -0.3, 0.42, 0, TAU);
+    ctx.arc(2.2, -0.15, 0.38, 0, TAU);
+    ctx.fill();
+    glint(0.85, -0.5, 0.16);
+    ctx.restore();
+  }
+
   function squirrelAlpha(a) {
     if (a.kind !== 'squirrel' || !opticsOn()) return 1;
     const z = opticsZoom();
@@ -2633,6 +2883,7 @@
     else if (a.kind === 'mongoose') drawMongoose(a, t);
     else if (a.kind === 'smallBird') drawSmallBird(a, t);
     else if (a.kind === 'squirrel') drawSquirrel(a, t);
+    else if (a.kind === 'monkey') drawMonkey(a, t);
 
     ctx.restore();
   }
@@ -2651,13 +2902,31 @@
   }
 
   function startActivity(a) {
-    const list = ACTIVITIES[a.kind] || ['wait', 'walk'];
-    const act = list[Math.floor(Math.random() * list.length)];
+    if (a.kind === 'monkey' && a.playful && Math.random() < 0.55) {
+      a.activity = 'play';
+      a.atSpot = false;
+      a.actTimer = rand(1.1, 2.2);
+      a.tx = clamp((a.homeX || a.x) + rand(-42, 42), w * 0.08, w * 0.92);
+      a.ty = groundY((a.homeY || a.y) + rand(-10, 10));
+      return;
+    }
+    const list = (a.calm
+      ? (ACTIVITIES[a.kind] || ['wait']).filter(act => act === 'wait' || act === 'sit' || act === 'graze' || act === 'rest')
+      : (ACTIVITIES[a.kind] || ['wait', 'walk']));
+    const choices = list.length ? list : ['wait'];
+    const act = choices[Math.floor(Math.random() * choices.length)];
     a.activity = act;
     a.atSpot = false;
     a.actTimer = act === 'walk' ? rand(5, 9) : (act === 'sit' || act === 'rest') ? rand(12, 24) : rand(6, 14);
     if (act === 'walk') {
-      a.tx = clamp(a.homeX + rand(-70, 70), w * 0.06, w * 0.94);
+      if (a.kind === 'monkey' && a.groundZone) {
+        const band = a.groundZone === 'left' ? [w * 0.1, w * 0.36]
+          : a.groundZone === 'right' ? [w * 0.64, w * 0.9]
+          : [w * 0.38, w * 0.62];
+        a.tx = clamp(a.homeX + rand(-48, 48), band[0], band[1]);
+      } else {
+        a.tx = clamp(a.homeX + rand(-70, 70), w * 0.06, w * 0.94);
+      }
       a.ty = groundY(a.homeY + rand(-14, 14));
     } else if (act === 'drink') {
       const p = pond();
@@ -2669,7 +2938,7 @@
 
   function beginAct(a) {
     a.state = 'act';
-    if (a.perform) {
+    if (a.perform && a.perform !== 'play') {
       a.pose = a.perform;
       a.activity = 'perform';
     } else {
@@ -2718,11 +2987,50 @@
     a.moving = false;
 
     if (a.state === 'perch') {
+      if (a.hop) {
+        if (moveToward(a, a.hop.x, a.hop.y, a.hop.speed || 72, dt)) {
+          a.seatIndex = a.hop.seatIndex;
+          a.x = a.hop.x;
+          a.y = a.hop.y;
+          a.hop = null;
+          a.activity = 'sit';
+          a.actTimer = rand(8, 14);
+          a.moving = false;
+        }
+        return;
+      }
       if (elapsed >= a.leaveAt) { a.gone = true; return; }
       a.actTimer -= dt;
       if (a.actTimer <= 0) {
-        a.activity = a.activity === 'eat' ? 'wait' : 'eat';
-        a.actTimer = a.activity === 'eat' ? rand(4, 8) : rand(2, 5);
+        if (a.leaper && a.kind === 'monkey') {
+          const busy = creatures.some(c => c !== a && !c.gone && c.hop && c.treeIndex === a.treeIndex);
+          if (busy) {
+            a.activity = 'sit';
+            a.actTimer = rand(3, 5);
+          } else {
+            const occ = occupiedBranchKeys();
+            const free = branchSeats.filter(s =>
+              s.treeIndex === a.treeIndex &&
+              s.seatIndex !== a.seatIndex &&
+              !occ.has(seatKey(s.treeIndex, s.seatIndex))
+            );
+            const onTree = branchSeats.filter(s => s.treeIndex === a.treeIndex).length;
+            const seat = free.length
+              ? free[Math.floor(Math.random() * free.length)]
+              : (onTree < 6 ? addEmptyBranch(a.treeIndex) : null);
+            if (seat) {
+              a.hop = { x: seat.x, y: seat.y, seatIndex: seat.seatIndex, speed: rand(58, 88), fromX: a.x, fromY: a.y };
+              a.activity = 'play';
+            }
+            a.actTimer = rand(8, 14);
+          }
+        } else if (a.kind === 'monkey') {
+          a.activity = a.activity === 'sit' ? 'wait' : 'sit';
+          a.actTimer = a.activity === 'sit' ? rand(4, 8) : rand(2, 5);
+        } else {
+          a.activity = a.activity === 'eat' ? 'wait' : 'eat';
+          a.actTimer = a.activity === 'eat' ? rand(4, 8) : rand(2, 5);
+        }
       }
       return;
     }
@@ -2734,10 +3042,15 @@
     }
 
     if (a.state === 'enter') {
+      if (a.wait > 0) { a.wait -= dt; return; }
       if (moveToward(a, a.tx, a.ty, a.speed, dt)) beginAct(a);
     } else if (a.state === 'act') {
       if (elapsed >= a.leaveAt) { beginExit(a); return; }
-      if (a.perform) return;
+      if (a.perform && a.perform !== 'play') return;
+      if (a.activity === 'play') {
+        if (moveToward(a, a.tx, a.ty, a.speed * 0.85, dt)) startActivity(a);
+        return;
+      }
       if (a.activity === 'drink' && !a.atSpot) {
         if (moveToward(a, a.tx, a.ty, a.speed * 0.8, dt)) {
           a.atSpot = true;
@@ -2759,7 +3072,7 @@
 
   // Event builders describe a formation on screen; stage it off-screen so it walks in naturally
   function stageEventGroup(group, gallery) {
-    const movers = group.filter(c => !c.state && !c.perform);
+    const movers = group.filter(c => !c.state && !c.perform && !c.settle);
     if (movers.length) {
       const dir = movers[0].dir;
       const lead = dir > 0 ? Math.max(...movers.map(c => c.x)) : Math.min(...movers.map(c => c.x));
@@ -2771,21 +3084,27 @@
         c.ty = c.y;
       }
     }
+    let settleOrder = 0;
     for (const c of group) {
-      if (c.perform && !c.state) {
-        // Performers walk in from behind their facing side, perform at their spot, then leave
+      if ((c.perform || c.settle) && !c.state) {
+        // Performers and settling animals walk in from behind their facing side, then linger.
+        // A calm mix waits off-screen so each animal arrives on its own, not as one crowd.
         const side = c.dir > 0 ? -1 : 1;
         c.tx = c.homeX = c.x;
         c.ty = c.homeY = c.y;
         c.x = side < 0 ? -EDGE : w + EDGE;
         c.state = 'enter';
-        c.leaveAt = elapsed + Math.abs(c.tx - c.x) / c.speed + (gallery ? 45 : c.stay);
+        c.wait = c.settle ? settleOrder * rand(3.4, 4.6) : 0;
+        if (c.settle) settleOrder++;
+        c.leaveAt = elapsed + c.wait + Math.abs(c.tx - c.x) / (c.speed || 18) + (gallery ? 45 : (c.stay || 18));
         c.exitSide = c.perform === 'fight' ? side : (Math.random() < 0.5 ? -1 : 1);
       }
       c.alpha = 1;
       c.age = 0;
       c.moving = false;
     }
+    const pred = movers.find(c => c.predator);
+    if (pred && settleOrder) pred.wait = settleOrder * 4.2 + rand(5, 8);
   }
 
   // Opening the window: the encounter is already in the clearing, not walking in from off-screen
@@ -2802,14 +3121,17 @@
       c.alpha = 1;
       c.age = 0;
       c.moving = false;
-      if (c.perform && !c.state) {
+      if ((c.perform || c.settle) && !c.state) {
         c.homeX = c.x;
         c.homeY = c.y;
         c.leaveAt = elapsed + (c.stay || rand(16, 24));
         c.exitSide = c.perform === 'fight' ? (c.dir > 0 ? -1 : 1) : (Math.random() < 0.5 ? -1 : 1);
-        c.state = 'act';
-        c.pose = c.perform;
-        c.activity = 'perform';
+        if (!c.perform || c.perform === 'play') beginAct(c);
+        else {
+          c.state = 'act';
+          c.pose = c.perform;
+          c.activity = 'perform';
+        }
       } else if (!c.state) {
         c.state = 'cross';
         c.tx = (c.dir || 1) > 0 ? w + EDGE : -EDGE;
@@ -2818,17 +3140,257 @@
     }
   }
 
+  function showBanner(title, text, hint) {
+    if (hint) $('sightingHint').textContent = hint;
+    $('messageTitle').textContent = title;
+    if (text) $('messageText').textContent = text;
+  }
+
+  function announceReady(a) {
+    if (!a || a.gone) return false;
+    if (a.state === 'act') return true;
+    if (a.state === 'perch') return a.x > w * 0.04 && a.x < w * 0.96;
+    return fullyInWindow(a);
+  }
+
+  // Off-screen arrivals keep a generic hint until the lead animal is fully in view
+  function queueOrShow(lead, title, text, hint, immediate) {
+    if (immediate || announceReady(lead)) {
+      pendingAnnounce = null;
+      showBanner(title, text, hint);
+    } else {
+      pendingAnnounce = { lead, title, text };
+      if (hint) $('sightingHint').textContent = hint;
+    }
+  }
+
+  function flushAnnounce() {
+    if (!pendingAnnounce) return;
+    const lead = pendingAnnounce.lead;
+    if (!lead || lead.gone) { pendingAnnounce = null; return; }
+    if (!announceReady(lead)) return;
+    showBanner(pendingAnnounce.title, pendingAnnounce.text);
+    pendingAnnounce = null;
+  }
+
+  function placeBranchMonkeys(spec, seats, sc, stay) {
+    const made = [];
+    seats.forEach((tree, i) => {
+      const a = {
+        ...spec,
+        binocularOnly: true,
+        perch: true,
+        onBranch: true,
+        treeIndex: tree.treeIndex,
+        seatIndex: tree.seatIndex,
+        phase: rand(0, 7),
+        scale: spec.scale * (i === 0 ? 1 : rand(0.9, 1.05)) * sc,
+        alpha: 1,
+        age: 0,
+        moving: false,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        state: 'perch',
+        activity: 'sit',
+        actTimer: rand(3, 7),
+        x: tree.x,
+        y: tree.y,
+        leaveAt: elapsed + stay
+      };
+      creatures.push(a);
+      made.push(a);
+    });
+    return made;
+  }
+
+  function buildPlayingMonkeys(w, h, sc) {
+    const count = Math.floor(rand(3, 6.99));
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const baseX = rand(w * 0.36, w * 0.64);
+    const baseY = rand(h * 0.68, h * 0.76);
+    const langur = Math.random() < 0.35;
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      let sub = 'bonnet';
+      if (langur && i === count - 1) sub = Math.random() < 0.5 ? 'nilgiri' : 'hanuman';
+      const coat = monkeyCoat(sub);
+      list.push({
+        name: coat.name,
+        eventName: 'Monkeys playing on the ground',
+        kind: 'monkey', sub, playful: true, perform: 'play',
+        stay: rand(16, 24), rarity: 'Common',
+        x: baseX + (i - (count - 1) / 2) * rand(26, 38),
+        y: Math.min(h * 0.8, Math.max(h * 0.64, baseY + (i === 0 ? 0 : rand(-8, 10)))),
+        dir, phase: rand(0, 7),
+        scale: coat.scale * rand(0.92, 1.04) * sc,
+        speed: rand(18, 26),
+        color: coat.color,
+        groundZone: 'centre',
+        isEvent: true
+      });
+    }
+    return list;
+  }
+
+  function buildCanopyLeaps(w, h, sc) {
+    const byTree = new Map();
+    for (const s of branchSeats) {
+      if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, []);
+      byTree.get(s.treeIndex).push(s);
+    }
+    const options = [...byTree.values()].filter(s => s.length >= 2);
+    if (!options.length) return [];
+    const seats = options[Math.floor(Math.random() * options.length)].slice().sort((a, b) => a.seatIndex - b.seatIndex);
+    const count = Math.min(seats.length, 3);
+    const sub = Math.random() < 0.55 ? 'bonnet' : Math.random() < 0.5 ? 'nilgiri' : 'hanuman';
+    const coat = monkeyCoat(sub);
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const seat = seats[i];
+      list.push({
+        name: coat.name,
+        eventName: 'Canopy leaps',
+        kind: 'monkey', sub, leaper: true,
+        binocularOnly: true, perch: true, onBranch: true,
+        treeIndex: seat.treeIndex, seatIndex: seat.seatIndex,
+        rarity: 'Common',
+        x: seat.x, y: seat.y,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        phase: rand(0, 7),
+        scale: coat.scale * sc,
+        state: 'perch', activity: 'sit', actTimer: rand(6, 11),
+        color: coat.color, isEvent: true
+      });
+    }
+    return list;
+  }
+
+  function idleArrival(partial, x, y) {
+    return {
+      ...partial,
+      settle: true,
+      calm: true,
+      stay: rand(16, 26),
+      x, y,
+      dir: Math.random() < 0.5 ? -1 : 1,
+      phase: rand(0, 7),
+      speed: rand(16, 22),
+      isEvent: true
+    };
+  }
+
+  function buildRelaxedClearing(w, h, sc, startled) {
+    const zones = ['left', 'centre', 'right'];
+    const takeZone = () => (zones.length ? zones.splice(Math.floor(Math.random() * zones.length), 1)[0] : 'centre');
+    const yOf = () => rand(h * 0.67, h * 0.76);
+    const list = [];
+    const eventName = startled ? 'Calm clearing startled' : 'Relaxed clearing';
+    const rarity = startled ? 'Very rare' : 'Common';
+    const already = (kind, perch) => creatures.some(c => !c.gone && !c.fly && c.kind === kind && !!c.perch === !!perch);
+
+    if (!already('deer')) {
+      const deerZone = takeZone();
+      const deerX = zoneHomeX(deerZone);
+      const deerN = Math.floor(rand(2, 3.99));
+      for (let i = 0; i < deerN; i++) {
+        list.push(idleArrival({
+          name: 'Spotted deer', eventName, kind: 'deer', sub: 'spotted', rarity,
+          scale: 0.96 * rand(0.9, 1.02) * sc, color: '#b97e48',
+          hasAntlers: i === 0
+        }, deerX + (i - (deerN - 1) / 2) * 34, yOf()));
+      }
+    }
+
+    if (!already('monkey') && !already('monkey', true)) {
+      const wantBranch = Math.random() < 0.55 && branchSeats.length > 0;
+      if (wantBranch) {
+        const occ = occupiedBranchKeys();
+        const free = branchSeats.filter(s => !occ.has(seatKey(s.treeIndex, s.seatIndex)));
+        const seat = free[Math.floor(Math.random() * free.length)];
+        if (seat) {
+          const sub = Math.random() < 0.5 ? 'bonnet' : Math.random() < 0.5 ? 'nilgiri' : 'hanuman';
+          const coat = monkeyCoat(sub);
+          const seats = free.filter(s => s.treeIndex === seat.treeIndex).slice(0, 2);
+          seats.forEach(s => {
+            list.push({
+              name: coat.name, eventName, kind: 'monkey', sub, rarity,
+              binocularOnly: true, perch: true, onBranch: true,
+              treeIndex: s.treeIndex, seatIndex: s.seatIndex,
+              x: s.x, y: s.y, dir: 1, phase: rand(0, 7),
+              scale: coat.scale * sc, color: coat.color,
+              state: 'perch', activity: 'wait', actTimer: rand(3, 6),
+              isEvent: true
+            });
+          });
+        }
+      } else {
+        const z = takeZone();
+        const coat = monkeyCoat('bonnet');
+        const n = Math.floor(rand(2, 3.99));
+        const bx = zoneHomeX(z);
+        for (let i = 0; i < n; i++) {
+          list.push(idleArrival({
+            name: coat.name, eventName, kind: 'monkey', sub: 'bonnet', rarity,
+            scale: coat.scale * sc, color: coat.color, groundZone: z
+          }, bx + (i - (n - 1) / 2) * 26, yOf()));
+        }
+      }
+    }
+
+    if (!already('peacock')) {
+      list.push(idleArrival({
+        name: 'Indian peacock', eventName, kind: 'peacock', rarity,
+        scale: 0.98 * sc, color: '#1b6d72'
+      }, zoneHomeX(takeZone()), yOf()));
+    }
+
+    if (Math.random() < 0.45 && !already('boar')) {
+      list.push(idleArrival({
+        name: 'Wild boar', eventName, kind: 'boar', rarity,
+        scale: 0.9 * sc, color: '#4d4136'
+      }, zoneHomeX(takeZone()), yOf()));
+    }
+    if (Math.random() < 0.35 && !already('gaur')) {
+      list.push(idleArrival({
+        name: 'Indian Gaur', eventName, kind: 'gaur', rarity,
+        scale: 1.1 * sc, color: '#332822'
+      }, zoneHomeX(takeZone()), yOf()));
+    }
+
+    if (startled) {
+      const tiger = Math.random() < 0.5;
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      list.push({
+        name: tiger ? 'Tiger' : 'Leopard',
+        eventName, kind: tiger ? 'tiger' : 'leopard', predator: true, rarity,
+        x: dir > 0 ? w * 0.25 : w * 0.75,
+        y: rand(h * 0.68, h * 0.75),
+        dir, phase: rand(0, 7),
+        scale: (tiger ? 1.18 : 1.1) * sc,
+        speed: rand(16, 20),
+        color: tiger ? '#d97b29' : '#cfa04e',
+        isEvent: true
+      });
+    }
+    return list;
+  }
+
   function spawnEvent(forcedEv, opts = {}) {
     const ev = forcedEv || pickWeighted(events);
     const sc = Math.min(w / 850, 1.15);
     const group = ev.build(w, h, sc);
+    for (const c of group) {
+      if ((c.state === 'perch' || c.perch) && c.leaveAt == null) c.leaveAt = elapsed + (opts.longLife ? 45 : rand(18, 34));
+    }
     if (opts.inFrame) presentInFrame(group);
     else stageEventGroup(group, !!opts.longLife);
     activeEvent = { name: ev.name, rarity: ev.rarity };
     creatures.push(...group);
-    $('sightingHint').textContent = opts.testLabel || ev.hint;
-    $('messageTitle').textContent = (opts.testLabel ? opts.testLabel + ' · ' : '') + ev.title + ' · ' + ev.rarity;
-    $('messageText').textContent = opts.testHint || ev.text;
+    const lead = group.find(c => !c.perch && !c.binocularOnly) || group[0];
+    const title = (opts.testLabel ? opts.testLabel + ' · ' : '') + ev.title + ' · ' + ev.rarity;
+    const text = opts.testHint || ev.text;
+    const hint = opts.testLabel || ev.hint;
+    const immediate = !!(opts.inFrame || opts.longLife || opts.testLabel);
+    if (group.length) queueOrShow(lead, title, text, hint, immediate);
   }
 
   function spawnAnimal(forcedSpec, opts = {}) {
@@ -2839,18 +3401,61 @@
     const gallery = !!opts.longLife;
     const count = spec.group ? Math.floor(rand(spec.group[0], spec.group[1] + 0.99)) : 1;
 
+    let monkeyZone = null;
+    if (spec.kind === 'monkey') {
+      const forceGround = opts.onBranch === false || (gallery && opts.onBranch !== true);
+      let wantBranch = opts.onBranch === true ? true : forceGround ? false : Math.random() > (spec.groundChance == null ? 0.5 : spec.groundChance);
+      let seats = wantBranch ? claimBranchTroop(count) : null;
+      if (wantBranch && !seats) wantBranch = false;
+      if (!wantBranch) {
+        monkeyZone = claimGroundZone();
+        if (!monkeyZone) {
+          seats = claimBranchTroop(count);
+          wantBranch = !!seats;
+        }
+      }
+      if (wantBranch && seats) {
+        placeBranchMonkeys(spec, seats, sc, gallery ? 40 : rand(18, 36));
+        if (opts.quiet) return;
+        if (gallery || opts.inFrame || opts.testLabel) {
+          showBanner(
+            (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity,
+            opts.testHint || ('Look up into the branches for the ' + spec.name.toLowerCase() + '.'),
+            opts.testLabel || 'A rustle in the canopy'
+          );
+        } else {
+          $('sightingHint').textContent = 'A rustle in the canopy';
+          $('messageText').textContent = 'Something is moving in the leaves overhead.';
+        }
+        return;
+      }
+      if (!monkeyZone) return;
+    }
+
     if (spec.perch) {
       const stay = gallery ? 40 : rand(18, 36);
-      const seats = perchTrees.slice();
+      const occ = occupiedBranchKeys();
+      const byTree = new Map();
+      for (const s of branchSeats) {
+        if (occ.has(seatKey(s.treeIndex, s.seatIndex))) continue;
+        if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, s);
+      }
+      let seats = [...byTree.values()];
       for (let i = seats.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = seats[i]; seats[i] = seats[j]; seats[j] = tmp;
       }
-      for (let i = 0; i < count; i++) {
-        const tree = seats[i % Math.max(1, seats.length)];
-        const spread = tree ? tree.r * 0.28 : 0;
+      if (!seats.length) {
+        seats = perchTrees.map(tree => ({ ...tree, treeIndex: tree.treeIndex, seatIndex: 0 }));
+      }
+      if (!seats.length) return;
+      const n = Math.min(count, seats.length);
+      for (let i = 0; i < n; i++) {
+        const tree = seats[i % seats.length];
         creatures.push({
           ...spec,
+          treeIndex: tree.treeIndex,
+          seatIndex: tree.seatIndex,
           phase: rand(0, 7),
           scale: spec.scale * (i === 0 ? 1 : rand(0.9, 1.05)) * sc,
           alpha: 1,
@@ -2860,32 +3465,32 @@
           state: 'perch',
           activity: 'eat',
           actTimer: rand(3, 7),
-          x: tree
-            ? clamp(tree.x + rand(-spread, spread), w * 0.08, w * 0.92)
-            : clamp(rand(w * 0.16, w * 0.82) + (i - (count - 1) / 2) * 36, w * 0.1, w * 0.9),
-          y: tree ? tree.y + rand(-h * 0.012, h * 0.018) : rand(h * 0.2, h * 0.4),
+          x: tree.x,
+          y: tree.y,
           leaveAt: elapsed + stay
         });
       }
       if (opts.quiet) return;
-      $('sightingHint').textContent = opts.testLabel || 'A rustle in the canopy';
-      $('messageTitle').textContent = (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity;
-      $('messageText').textContent = opts.testHint || ('Look up into the branches for the ' + spec.name.toLowerCase() + '.');
+      const title = (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity;
+      const text = opts.testHint || ('Look up into the branches for the ' + spec.name.toLowerCase() + '.');
+      const hint = opts.testLabel || 'A rustle in the canopy';
+      const lead = creatures[creatures.length - 1];
+      queueOrShow(lead, title, text, hint, !!(gallery || opts.inFrame || opts.testLabel || (lead && announceReady(lead))));
       return;
     }
 
     // Behaviour mode: most ground animals linger; some simply pass through. Birds fly across.
     const inFrame = !!opts.inFrame;
-    const linger = !fly && (gallery || spec.binocularOnly || inFrame || Math.random() < LINGER_CHANCE);
+    const linger = !fly && (gallery || spec.binocularOnly || inFrame || spec.kind === 'monkey' || Math.random() < LINGER_CHANCE);
     const side = Math.random() < 0.5 ? -1 : 1;                             // -1 enters from the left, 1 from the right
     const fromBelow = linger && !gallery && !inFrame && Math.random() < 0.15; // sometimes walk up out of the foreground
     const exitRoll = Math.random();
     const exitSide = exitRoll < 0.4 ? -1 : exitRoll < 0.8 ? 1 : 2;          // 2 = leave downward into the vegetation
 
     // Clearing spot; herbivores like to settle near animals that are already there
-    let homeX = rand(w * 0.22, w * 0.78);
+    let homeX = monkeyZone ? zoneHomeX(monkeyZone) : rand(w * 0.22, w * 0.78);
     let homeY = rand(h * 0.65, h * 0.77);
-    if (linger && !spec.predator) {
+    if (!monkeyZone && linger && !spec.predator) {
       const settled = creatures.filter(c => !c.fly && !c.predator && !c.binocularOnly && c.state === 'act');
       if (settled.length && Math.random() < 0.6) {
         const o = settled[Math.floor(Math.random() * settled.length)];
@@ -2911,7 +3516,8 @@
         moving: false,
         speed: speed * rand(0.97, 1.03),
         dir: -side,
-        hasAntlers: i === 0 || Math.random() < 0.45
+        hasAntlers: i === 0 || Math.random() < 0.45,
+        groundZone: monkeyZone || undefined
       };
       const lag = i * rand(30, 46);                                       // followers trail the leader in
       const startX = side < 0 ? -edgeOf(a) - lag : w + edgeOf(a) + lag;
@@ -2927,6 +3533,12 @@
           : startX;
       } else if (linger) {
         a.homeX = clamp(homeX + (i - (count - 1) / 2) * rand(30, 44), w * 0.06, w * 0.94);
+        if (monkeyZone) {
+          const band = monkeyZone === 'left' ? [w * 0.1, w * 0.36]
+            : monkeyZone === 'right' ? [w * 0.64, w * 0.9]
+            : [w * 0.38, w * 0.62];
+          a.homeX = clamp(a.homeX, band[0], band[1]);
+        }
         a.homeY = groundY(homeY + (i === 0 ? 0 : rand(-14, 16)));
         a.tx = a.homeX;
         a.ty = a.homeY;
@@ -2965,9 +3577,11 @@
       : spec.predator ? 'Something moves along the treeline'
       : !linger ? 'Movement through the forest'
       : count > 1 ? 'A small herd settles in the glade' : 'A visitor lingers in the glade';
-    $('sightingHint').textContent = opts.testLabel || hint;
-    $('messageTitle').textContent = (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity;
-    $('messageText').textContent = opts.testHint || ('Take your time. Can you spot the ' + spec.name.toLowerCase() + groupNote + '?');
+    const title = (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity;
+    const text = opts.testHint || ('Take your time. Can you spot the ' + spec.name.toLowerCase() + groupNote + '?');
+    const lead = creatures[creatures.length - count] || creatures[creatures.length - 1];
+    const immediate = !!(opts.inFrame || gallery || opts.testLabel);
+    queueOrShow(lead, title, text, opts.testLabel || hint, immediate);
   }
 
   // Quiet gaps: usually short; sometimes a rare long hush (up to ~40s), very rarely up to ~70s
@@ -3140,6 +3754,7 @@
     ctx.clearRect(0, 0, w, h);
 
     for (const a of creatures) updateCreature(a, dt);
+    flushAnnounce();
     // Sort ground animals by Y depth so nearer ones draw in front
     creatures.sort((a, b) => a.y - b.y);
 
@@ -3179,14 +3794,16 @@
     let found = null;
     if (opticsOn() && !testMode) {
       for (const c of creatures) {
-        if (c.binocularOnly && inViewfinder(c) && squirrelAlpha(c) > 0.2 && (!found || aimDist(c) < aimDist(found))) found = c;
+        if (c.binocularOnly && fullyInViewfinder(c) && squirrelAlpha(c) > 0.2 && (!found || aimDist(c) < aimDist(found))) found = c;
       }
       if (found && (!lensFind || lensFind.name !== found.name)) {
         $('sightingHint').textContent = camera ? 'Spotted through the camera' : 'Spotted through the binoculars';
         $('messageTitle').textContent = found.name + ' · ' + found.rarity;
-        $('messageText').textContent = found.perch
-          ? 'A flash of russet in the branches, only clear when you look closely.'
-          : 'A small visitor you would never have noticed with the naked eye.';
+        $('messageText').textContent = found.kind === 'monkey'
+          ? 'A monkey among the leaves, only clear when you look closely.'
+          : found.perch
+            ? 'A flash of russet in the branches, only clear when you look closely.'
+            : 'A small visitor you would never have noticed with the naked eye.';
       }
     }
     lensFind = found;

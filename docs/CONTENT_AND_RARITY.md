@@ -33,8 +33,13 @@ The prototype includes these species and variants. Index `i` matches the array o
 | 24 | Large grey babbler | Common | Binoculars or camera · small party (2–4) hopping on the ground |
 | 25 | Hooded pitta | Rare | Binoculars or camera · solo, black head and green body |
 | 26 | Orange-headed thrush | Uncommon | Binoculars or camera · perched in the canopy, no walking |
+| 27 | Bonnet macaque | Common | Troop of 3–6 · about 70% on the ground, 30% in the canopy |
+| 28 | Nilgiri langur | Rare | Troop of 2–4 · about 35% on the ground, 65% in the canopy |
+| 29 | Hanuman langur | Very rare | Troop of 2–5 · about 40% on the ground, 60% in the canopy |
 
 Tiger, Leopard, Black Leopard, and Wild Dog are predators (`predator: true`).
+
+Ground monkeys flee with other prey. A monkey that spawned on a branch (`perch: true` on that visit) stays put, the same way the squirrel and thrush stay.
 
 ### Small wildlife (binoculars or camera only)
 
@@ -43,6 +48,7 @@ Entries marked `binocularOnly: true` are too small, or too high in the canopy, t
 - They do not use the regular spawn table. Every 12–24 seconds one small group may appear, up to 5 small animals at a time, and none arrive while a predator is in the clearing.
 - Ground species always linger, and they arrive without any on-screen announcement. Aiming the lens or viewfinder at one shows its name and rarity.
 - The Malabar giant squirrel and Orange-headed thrush perch on midground tree crowns (`perch: true`). They do not walk. The squirrel’s tail sways and its head bobs while it eats, then it fades as the aim moves toward the edge of the viewfinder and disappears when the optics move away. The thrush sits on a short branch in the same foliage and stays fully visible through the lens.
+- Monkeys are not binoculars-only as a species. Each visit is either on the ground (visible, and it counts toward gatherings) or on a branch (drawn only through binoculars or the camera). A branch monkey leaves a soft rustle in that crown — moving leaves, no body — until you look through the lens. Two monkey groups do not share one seat: different trees, a tree plus the ground, or opposite sides of the clearing.
 - They do not count toward gatherings, quiet periods, or the conditions for special events.
 - Mongooses run from predators like other prey; the small birds stay. The squirrel and thrush stay on their branches.
 - Capture only identifies them when binoculars or the camera are up and the animal is inside the viewfinder.
@@ -72,8 +78,12 @@ Occasionally, when the clearing is quiet, a weighted rare event can occur instea
 | 7 | Wild Dog Pack Hunting | Very rare | A pack of 5–8 wild dogs chases 3–5 spotted deer across the clearing; other prey in view bolt too |
 | 8 | Pair of hornbills | Rare | Two hornbills (both great, or both grey) flying across the canopy together |
 | 9 | Peafowl in the clearing | Common | One peacock with one to three peahens lingering in the grass (more frequent). The peahen has no train; dancing is a separate event |
+| 10 | Monkeys playing on the ground | Common | A bonnet troop, sometimes with a langur, chasing and hopping in the grass |
+| 11 | Canopy leaps | Common | Monkeys hop between branches of one tree, then sit. Bodies show through binoculars or the camera; the crown rustles with the naked eye |
+| 12 | Relaxed clearing | Common | Deer, monkeys (ground and/or branch), and a peacock idle together. Sometimes a boar or a gaur joins them |
+| 13 | Calm clearing startled | Very rare | The same calm mix, then a tiger or leopard walks in and prey run. Branch monkeys stay |
 
-The pack hunt can also start while prey animals are already in the clearing. The other events only start when the clearing is empty.
+The pack hunt can also start while prey animals are already in the clearing. The other events only start when the clearing is empty. A drink-and-climb monkey encounter is not in this version.
 
 These are gameplay encounter labels and illustrative behaviours, not a scientifically validated wildlife distribution model.
 
@@ -84,7 +94,8 @@ Animals walk in from the left, the right, or up out of the foreground vegetation
 - **Linger (about 65% of ground animals):** walk to a spot in the clearing and spend time there grazing, drinking at the pool, sitting, resting, standing, or strolling, then leave by either side or down into the vegetation. Herds leave together. Newcomers often settle near animals that are already there.
 - **Pass through (about 35%):** walk straight across the clearing, drifting a little nearer or deeper, and leave on the other side.
 - **Birds:** hornbills and ibis fly across the canopy.
-- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, and tuskers stay where they are. Prey do not walk in while a predator is on screen.
+- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, and branch monkeys stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
+- **Names:** a walk-in shows an atmosphere hint first. The species or event name appears once the lead animal is fully inside the window, not while it is still off the edge. Branch monkeys stay unnamed until they are fully inside the binoculars or the camera frame. Curtain openings and the test gallery may show the name at once.
 
 ### Gatherings
 

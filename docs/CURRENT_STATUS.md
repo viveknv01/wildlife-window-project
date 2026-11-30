@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 ## Implemented
 
@@ -9,12 +9,13 @@ Last updated: 2026-11-28
 - The still parts of the forest are painted once per resize into an off-screen canvas; moving parts (pool shimmer, light shafts, motes, foliage sway) are drawn every frame
 - One window view
 - Morning/daytime status label
-- 27 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, and the Indian muntjac in the clearing
-- 8 of these are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, and a perched Orange-headed thrush in the canopy
-- Natural small-herd spawning for Spotted deer, Sambar deer, and Indian Gaur, plus a rare solitary Gaur bull
-- 10 special wildlife events (Common, Rare, Very rare, Ultra Rare, and Legendary), including a peacock with peahens, a hornbill pair, dancing peacock, 10+ elephant herds, sloth bear with cub, ibis flocks, sparring tuskers, dual leopards, and Wild Dog Pack Hunting
+- 30 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, the Indian muntjac, and three monkeys (bonnet macaque, Nilgiri langur, Hanuman langur) that may be on the ground or in the canopy
+- 8 species are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, and a perched Orange-headed thrush. A monkey that chose a branch on that visit is also optics-only, with a leaf rustle you can see without the lens
+- Natural small-herd spawning for Spotted deer, Sambar deer, Indian Gaur, and monkey troops, plus a rare solitary Gaur bull
+- 14 special wildlife events (Common, Rare, Very rare, Ultra Rare, and Legendary), including monkeys at play, canopy leaps, a relaxed mixed clearing, that clearing startled by a predator, a peacock with peahens, a hornbill pair, dancing peacock, 10+ elephant herds, sloth bear with cub, ibis flocks, sparring tuskers, dual leopards, and Wild Dog Pack Hunting
 - Natural behaviour: animals walk in and out of the scene (no fades); most linger to graze, drink at a small pool, sit, rest, or stand, and some simply pass through
-- Predator reactions: prey run when a tiger, leopard, black leopard, or wild dog appears; birds, peafowl, and tuskers stay
+- Predator reactions: prey run when a tiger, leopard, black leopard, or wild dog appears; birds, peafowl, tuskers, and branch monkeys stay. Ground monkeys flee
+- Sighting names wait until the animal is fully in the window (or fully in the lens for optics-only animals), so a walk-in from the edge is not named while it is still off-screen
 - Several species can share the clearing; gathering labels use species count (5+ Rare, 8+ Very rare) and animal headcount (9+ Rare, 16+ Very rare, 30+ Legendary), taking the higher tier; binoculars-only wildlife is excluded; predator flee and events are unchanged
 - Deliberate quiet periods, with rare longer empty spells (up to about 40 s, very rarely up to about 70 s)
 - Detailed procedural Canvas illustrations and animations per species (walking legs, stripes/rosettes/spots, gaur white stockings and horns, hornbill casque, curved ibis bill, peacock fanned train), with shaded coats, soft ground shadows, darker far-side legs, hooves, eye highlights, whiskers, fur, and skin folds

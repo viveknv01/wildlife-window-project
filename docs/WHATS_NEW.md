@@ -2,6 +2,14 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 30/11/2026
+
+- Added bonnet macaques, Nilgiri langurs, and Hanuman langurs on the ground and in the canopy.
+- Added playing, canopy-leap, relaxed-clearing, and startled-clearing encounters.
+- Held species and event names until the animal is fully in view.
+- Fixed canopy hops so the branch stays put, and relaxed arrivals so animals enter one by one.
+- Slowed canopy leaps so a monkey jumps only to an empty branch, and hid the leaf rustle inside the binoculars.
+
 ## 28/11/2026
 
 - Added gathering rarity by species count and animal count.

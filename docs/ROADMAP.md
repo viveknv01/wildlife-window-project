@@ -31,11 +31,12 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Binoculars: toggle button, round lens aimed by mouse or finger
 - [x] Small wildlife visible only through binoculars or the camera (babbler, mongoose, pitta)
 - [x] Malabar giant squirrel perched in the canopy (binoculars or camera; fades as the aim moves away)
-- [ ] Binoculars-only monkey troop (backlog — ideas only, not scheduled)
-  - Rare; groups of 3–7
-  - Mostly in the trees / canopy, not the clearing floor
-  - Jumping from tree to tree
-  - Same spotting rules as current binoculars-only wildlife
+- [x] Monkey troops on the ground and in the canopy (bonnet macaque, Nilgiri langur, Hanuman langur)
+  - Ground visits are visible and flee from predators; branch visits stay and show only as a crown rustle until optics
+  - One troop per seat (different trees, tree plus ground, or opposite ground edges)
+  - Events: playing on the ground, same-tree canopy leaps, a relaxed mixed clearing, and that clearing startled by a predator
+  - Species and event names wait until the animal is fully in view
+  - Come-down-to-drink-then-climb is later, not in this version
 - [x] Richer procedural forest and animal art (shading, texture, detail)
 - [ ] Improve performance on lower-end phones
 
