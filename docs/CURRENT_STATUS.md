@@ -20,7 +20,7 @@ Last updated: 2026-11-30
 - Deliberate quiet periods, with rare longer empty spells (up to about 40 s, very rarely up to about 70 s)
 - Detailed procedural Canvas illustrations and animations per species (walking legs, stripes/rosettes/spots, gaur white stockings and horns, hornbill casque, curved ibis bill, peacock fanned train), with shaded coats, soft ground shadows, darker far-side legs, hooves, eye highlights, whiskers, fur, and skin folds
 - Binoculars: a toggle button raises a round lens that magnifies 2.2× and follows the mouse or a dragging finger; the rest of the window dims
-- Camera: a toggle raises a rectangular viewfinder with a fully black surround, zoom steps from 1.4× to 3.0×, and the same aim control. Binoculars-only wildlife shows inside the frame. Capture while the camera is up downloads only the viewfinder
+- Camera: a toggle raises a rectangular viewfinder with a fully black surround, zoom steps from 1.4× to 3.0×, and the same aim control. The frame shows still-camera HUD (corner and focus brackets, AF reticle, battery, live zoom, exposure scale). Binoculars-only wildlife shows inside the frame. Capture while the camera is up downloads only the viewfinder, without the HUD
 - Capture downloads a PNG named for the sighting plus the local date and time, and identifies either the active event or the nearest animal/herd. With binoculars up, the photo keeps the round lens framing and only animals inside the lens are identified. With the camera up, the file is cropped to the viewfinder
 - Forest-window favicon (`assets/icons/favicon.png`), and a service worker that caches the page, styles, scripts, and icon after one visit on HTTPS or localhost so the game can be opened offline. System fonts only; no external font request. The cache stores the app shell, not sightings or captures
 - Any species can be kept out of play by setting `hide: true` on its entry in `js/game.js` (no settings UI)
@@ -38,7 +38,7 @@ Last updated: 2026-11-30
 - Sitting and grazing poses are simple (the body lowers or leans); only deer lower their neck. No species-specific eating animation yet.
 - Behaviour was checked with a headless simulation and in a desktop browser at narrow width; not yet tested on real phones. Binocular aiming by touch was checked with simulated touch events only.
 - Through the binoculars the whole scene is drawn twice per frame (dimmed window plus magnified lens); frame rate on lower-end phones has not been measured.
-- The downloaded capture is the rendered scene canvas. With the camera raised it is cropped to the viewfinder. If “Sharper camera captures” is on, that framed patch is redrawn up to about 1600px on the long side; if that fails, the normal crop is used. Binocular captures stay a crop of the lens.
+- The downloaded capture is the rendered scene canvas. With the camera raised the framed patch is redrawn without the HUD. If “Sharper camera captures” is on, that patch is redrawn up to about 1600px on the long side; if that fails, the normal-density crop is used. Binocular captures stay a crop of the lens.
 
 ## Next recommended tasks
 

@@ -15,7 +15,7 @@ This repository contains the playable first prototype and the product/technical 
 - Animals walk in and out, linger to graze, drink, or rest, and run from predators
 - Random appearances and simple movement
 - Binoculars: a round magnified lens aimed with the mouse or a finger
-- Camera: a rectangular viewfinder with zoom in and out; a capture while it is raised saves only that frame
+- Camera: a rectangular viewfinder with still-camera framing marks and zoom in and out; a capture while it is raised saves only that frame, without the HUD
 - Capture downloads a PNG named for the sighting plus the local date and time (the full window, the binocular view, or the camera viewfinder)
 - Responsive desktop and mobile browser layout
 - Works offline in the browser after one online visit (service worker). System fonts, so no font download

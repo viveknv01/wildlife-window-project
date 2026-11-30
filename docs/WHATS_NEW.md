@@ -4,6 +4,10 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 30/11/2026
 
+- Added a still-camera viewfinder overlay with focus brackets, AF reticle, battery, zoom, and exposure scale.
+- Made the camera battery usually full and green, and only sometimes low and red.
+- Improved monkey art with species faces, sitting and walking poses, and langur tails.
+- Improved canopy leaf rustle with small uneven flutters that shake on each hop.
 - Added bonnet macaques, Nilgiri langurs, and Hanuman langurs on the ground and in the canopy.
 - Added playing, canopy-leap, relaxed-clearing, and startled-clearing encounters.
 - Held species and event names until the animal is fully in view.

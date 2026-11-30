@@ -404,6 +404,7 @@
   let binoculars = false;
   let camera = false;
   let cameraZoomIndex = 2;      // starts at 2.2×
+  let cameraBatteryLow = false; // decorative HUD: usually full/green, rarely low/red
   let aim = { x: 450, y: 260 }; // point of the scene the lens is centred on (canvas coordinates)
   let lensFind = null;          // small animal currently noticed through the lens
 
@@ -951,23 +952,43 @@
     if (!throughLens) drawCrownRustle(t);
   }
 
-  // Soft leaf motion on crowns that hold a branch monkey. No silhouette — motion only.
+  // Leaves stirring around a monkey in the canopy. No silhouette — motion only.
+  // Small leaves flutter unevenly in soft gusts; pale undersides flash as they flip,
+  // and a hop or landing shakes that patch harder for a moment.
   function drawCrownRustle(t) {
-    const seen = new Set();
     for (const c of creatures) {
       if (c.gone || c.kind !== 'monkey' || !c.perch || c.treeIndex == null) continue;
-      if (seen.has(c.treeIndex)) continue;
-      seen.add(c.treeIndex);
       const tree = perchTrees[c.treeIndex];
       if (!tree) continue;
-      ctx.save();
-      ctx.translate(tree.x, tree.y - tree.r * 0.35);
-      ctx.globalAlpha = 0.72;
-      for (let k = 0; k < 6; k++) {
-        const sway = Math.sin(t * 2.8 + c.phase + k * 0.9) * 0.42;
-        const ang = -0.7 + k * 0.28 + sway;
-        drawLeaf((k - 2.5) * tree.r * 0.16, tree.r * 0.05, ang, tree.r * 0.34, k % 2 ? '#6a9a58' : '#3e6840');
+      const cx = c.hop ? c.hop.fromX : c.x;
+      const cy = c.hop ? c.hop.fromY : c.y;
+      const since = c.shookAt == null ? 99 : elapsed - c.shookAt;
+      const shake = Math.exp(-since * 1.6) * 1.5;
+      const gust = 0.3 + 0.4 * Math.max(0, Math.sin(t * 0.43 + c.phase) * Math.sin(t * 1.17 + c.phase * 2));
+      const amp = gust + shake;
+      const r = tree.r;
+      const groups = [[], [], []];
+      for (let k = 0; k < 18; k++) {
+        const seed = c.treeIndex * 37 + (c.seatIndex || 0) * 11 + k;
+        const f = 2.2 + hash(seed + 9) * 3.4;
+        const p = hash(seed + 13) * TAU;
+        const jitter = Math.sin(t * f + p) * 0.65 + Math.sin(t * f * 2.3 + p * 1.7) * 0.25;
+        const len = r * (0.07 + hash(seed + 21) * 0.05);
+        const x = cx + (hash(seed) - 0.5) * r * 0.75 + jitter * amp * r * 0.035;
+        const y = cy - r * 0.04 + (hash(seed + 5) - 0.65) * r * 0.55 + Math.abs(jitter) * amp * r * 0.02;
+        const ang = (hash(seed + 17) - 0.5) * 2.4 + jitter * amp * 0.55;
+        const flip = Math.sin(t * f * 0.9 + p) * amp;
+        groups[flip > 0.55 ? 2 : k % 2].push([x, y, len * 0.42, len, ang]);
       }
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ['#3f6443', '#557a4f', '#a3bc8c'].forEach((col, gi) => {
+        if (!groups[gi].length) return;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        for (const [x, y, rx, ry, ang] of groups[gi]) ell(x, y, rx, ry, ang);
+        ctx.fill();
+      });
       ctx.restore();
     }
   }
@@ -2722,16 +2743,19 @@
     ctx.restore();
   }
 
+  const MONKEY_COATS = {
+    bonnet: { fur: '#a9834f', dark: '#7a5c37', light: '#d8bb8f', face: '#d9a68e', hand: '#6c5035', ruff: '#6a4d2d' },
+    nilgiri: { fur: '#262321', dark: '#151312', light: '#3b3632', face: '#141211', hand: '#141211', ruff: '#9c7443' },
+    hanuman: { fur: '#cdc4b5', dark: '#a0968a', light: '#ece6da', face: '#1c1a18', hand: '#2b2826', ruff: '#e2dbcf' }
+  };
+
   // Bonnet macaque, Nilgiri langur, or Hanuman langur — ground or perched
   function drawMonkey(a, t) {
-    const sub = a.sub || 'bonnet';
-    const body = a.color || '#b08a5a';
-    const face = sub === 'hanuman' ? '#1a1816' : sub === 'nilgiri' ? '#161412' : '#f0d2b0';
-    const cap = sub === 'bonnet' ? '#3a2c22' : null;
-    const limb = sub === 'hanuman' ? '#2a2826' : shadeHex(body, -0.28);
-    const belly = sub === 'hanuman' ? '#f3eee4' : sub === 'nilgiri' ? '#3e3a36' : '#e4c4a0';
+    const sub = MONKEY_COATS[a.sub] ? a.sub : 'bonnet';
+    const P = MONKEY_COATS[sub];
+    const langur = sub !== 'bonnet';
     const perched = !!(a.perch || a.state === 'perch');
-    const leaping = !!(a.hop);
+    const leaping = !!a.hop;
     let arc = 0;
     if (leaping && a.hop.fromX != null) {
       const total = Math.hypot(a.hop.x - a.hop.fromX, a.hop.y - a.hop.fromY) || 1;
@@ -2741,73 +2765,227 @@
     }
     const sitting = !leaping && (perched || a.activity === 'sit');
     const playing = a.activity === 'play' && !leaping;
-    const hop = playing ? Math.abs(Math.sin(t * 7.5 + a.phase)) * 6 : 0;
-    const step = a.moving ? Math.sin(t * 8 + a.phase) : Math.sin(t * 1.6 + a.phase) * 0.15;
+    const hop = playing ? Math.abs(Math.sin(t * 7.5 + a.phase)) * 5 : 0;
+    const step = a.moving ? Math.sin(t * 8 + a.phase) : 0;
+    const sway = Math.sin(t * 1.3 + a.phase);
 
     if (perched && !leaping) drawPerchBranch();
     else if (!perched) drawShadow(11, 2.6, 13);
     ctx.translate(0, -hop - arc);
-
-    ctx.strokeStyle = shadeHex(body, -0.18);
-    ctx.lineWidth = 2.3;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (leaping) monkeyLeap(a, t, P, langur, sway);
+    else if (sitting) monkeySit(a, t, P, langur, sway, perched);
+    else monkeyWalk(a, t, P, langur, sway, step, playing);
+  }
+
+  // Hunched upright on a branch or the ground; a langur's long tail hangs straight down
+  function monkeySit(a, t, P, langur, sway, perched) {
+    const breathe = Math.sin(t * 1.8 + a.phase) * 0.25;
+    ctx.save();
+    if (!perched) ctx.translate(0, 4);
+    ctx.strokeStyle = P.dark;
+    ctx.lineWidth = langur ? 2.2 : 2;
     ctx.beginPath();
-    ctx.moveTo(-7, 1);
-    const tailLift = Math.sin(t * 2.1 + a.phase) * 3 + (playing ? 4 : 0);
-    ctx.quadraticCurveTo(-16, -6, -8, -15 + tailLift);
+    ctx.moveTo(-3.5, 7);
+    if (perched) {
+      const len = langur ? 30 : 15;
+      ctx.bezierCurveTo(-6, 7 + len * 0.35, -4 + sway * 1.5, 7 + len * 0.7, -2 + sway * 3, 7 + len);
+    } else {
+      ctx.quadraticCurveTo(-12, 9, langur ? -20 : -14, langur ? 4 + sway : 8 + sway);
+    }
     ctx.stroke();
 
-    ctx.strokeStyle = limb;
+    ctx.fillStyle = P.dark;
+    ctx.beginPath();
+    ell(0.5, 5.6, 4, 2.8, -0.45);
+    ctx.fill();
+
+    ctx.fillStyle = coat(P.fur, -10, 8, 0.12, 0.25);
+    ctx.beginPath();
+    ctx.ellipse(-0.4, -1, 5.2, 8 + breathe, 0.2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = P.light;
+    ctx.beginPath();
+    ctx.ellipse(2, 0.5, 2.6, 5, 0.22, 0, TAU);
+    ctx.fill();
+
+    ctx.fillStyle = P.fur;
+    ctx.beginPath();
+    ell(2.6, 5, 4.6, 3, -0.55);
+    ctx.fill();
+    ctx.fillStyle = P.hand;
+    ctx.beginPath();
+    ell(6.2, 8.6, 1.9, 1.1, 0.1);
+    ctx.fill();
+
+    ctx.strokeStyle = P.fur;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(2.4, -4.5);
+    ctx.quadraticCurveTo(5.4, -0.5, 5.6, 3.4);
+    ctx.stroke();
+    ctx.fillStyle = P.hand;
+    ctx.beginPath();
+    ell(5.8, 3.8, 1.3, 1, 0);
+    ctx.fill();
+
+    monkeyHead(a, t, P, 2.6, -10 + breathe * 0.3, Math.sin(t * 0.55 + a.phase) * 0.14);
+    ctx.restore();
+  }
+
+  // On all fours; langurs carry a high tail loop, macaques a lower curve
+  function monkeyWalk(a, t, P, langur, sway, step, playing) {
+    const leg = (x, top, sign, col) => {
+      const fx = x + step * sign * 3.2;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(fx, 11.5);
+      ctx.stroke();
+      ctx.fillStyle = P.hand;
+      ctx.beginPath();
+      ell(fx + 1, 12, 1.6, 0.9, 0);
+      ctx.fill();
+    };
+    ctx.strokeStyle = P.dark;
+    ctx.lineWidth = langur ? 2.2 : 2.1;
+    ctx.beginPath();
+    ctx.moveTo(-8, -2);
+    if (langur) ctx.bezierCurveTo(-18, -6, -20, -20, -10 + sway * 2, -22);
+    else ctx.bezierCurveTo(-13, -5, -16, 0, -15 + sway, 5);
+    ctx.stroke();
+
+    leg(-6, 1, -1, P.dark);
+    leg(5, 0, 1, P.dark);
+    ctx.fillStyle = coat(P.fur, -6, 5, 0.12, 0.28);
+    ctx.beginPath();
+    ctx.ellipse(-0.5, -0.5, 9.2, 5, langur ? 0.02 : -0.08, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = P.light;
+    ctx.beginPath();
+    ctx.ellipse(0.5, 2.5, 6, 2, 0, 0, Math.PI);
+    ctx.fill();
+    leg(-5, 1.5, 1, P.fur);
+    leg(6, 0.5, -1, P.fur);
+
+    const graze = !!a.headDrop;
+    monkeyHead(a, t, P, 9.8, graze ? 3 : -4.5, graze ? 0.55 : playing ? -0.15 : 0);
+  }
+
+  // Stretched out mid-air: arms reach for the next branch, legs push off behind
+  function monkeyLeap(a, t, P, langur, sway) {
+    ctx.save();
+    ctx.rotate(-0.18);
+    ctx.strokeStyle = P.dark;
     ctx.lineWidth = 2.1;
     ctx.beginPath();
-    if (sitting) {
-      ctx.moveTo(-2, 4); ctx.lineTo(-7, 8); ctx.lineTo(-3, 11);
-      ctx.moveTo(3, 4); ctx.lineTo(8, 9);
-    } else {
-      ctx.moveTo(-2, 3); ctx.lineTo(-2 + step * 5, 12);
-      ctx.moveTo(3, 3); ctx.lineTo(3 - step * 5, 12);
-    }
+    ctx.moveTo(-8, 0);
+    ctx.bezierCurveTo(-16, 2, -22, -2, langur ? -30 : -19, langur ? -6 + sway : -2);
     ctx.stroke();
-
-    ctx.fillStyle = coat(body, -8, 8);
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 1, 8.2, 6.4, perched && !leaping ? 0.35 : leaping ? -0.35 : -0.12, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = belly;
-    ctx.beginPath();
-    ctx.ellipse(1.4, 2.6, 4.4, 3.1, -0.05, 0, Math.PI);
-    ctx.fill();
-
-    ctx.strokeStyle = limb;
-    ctx.lineWidth = 1.9;
-    ctx.beginPath();
-    ctx.moveTo(1, -1); ctx.lineTo(7, playing ? -2 - hop * 0.15 : 4 + step);
-    ctx.moveTo(-2, -1); ctx.lineTo(-7, 3 - step);
+    ctx.moveTo(-5, 2); ctx.lineTo(-12, 6);
+    ctx.moveTo(4, 0); ctx.lineTo(12, -3);
     ctx.stroke();
+    ctx.fillStyle = coat(P.fur, -5, 5, 0.12, 0.28);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9.6, 4.4, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = P.light;
+    ctx.beginPath();
+    ctx.ellipse(0.5, 2, 6, 1.8, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = P.fur;
+    ctx.beginPath();
+    ctx.moveTo(-4, 2.5); ctx.lineTo(-11, 8);
+    ctx.moveTo(5, 0.5); ctx.lineTo(13, -1.5);
+    ctx.stroke();
+    ctx.fillStyle = P.hand;
+    ctx.beginPath();
+    ell(-11.5, 8.4, 1.5, 0.9, 0.4);
+    ell(13.6, -1.6, 1.4, 1, 0);
+    ctx.fill();
+    monkeyHead(a, t, P, 10.5, -3.5, -0.1);
+    ctx.restore();
+  }
 
+  function monkeyHead(a, t, P, x, y, rot) {
+    const sub = MONKEY_COATS[a.sub] ? a.sub : 'bonnet';
     ctx.save();
-    ctx.translate(6.2, -5.4);
-    if (a.headDrop) ctx.rotate(0.45);
-    ctx.fillStyle = shadeHex(body, -0.06);
-    ctx.beginPath();
-    ctx.arc(-0.4, 0, 4.3, 0, TAU);
-    ctx.fill();
-    if (cap) {
-      ctx.fillStyle = cap;
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    if (sub === 'nilgiri') {
+      // Golden-brown ruff framing the black face
+      ctx.fillStyle = P.ruff;
       ctx.beginPath();
-      ctx.arc(-0.2, -0.8, 3.5, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.arc(-0.6, -0.4, 4.8, 0, TAU);
       ctx.fill();
     }
-    ctx.fillStyle = face;
+    ctx.fillStyle = sub === 'hanuman' ? P.ruff : P.fur;
     ctx.beginPath();
-    ctx.ellipse(1.3, 0.5, 2.5, 2.7, 0.08, 0, TAU);
+    ctx.arc(-0.5, 0, 3.9, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#14110e';
+    if (sub === 'bonnet') {
+      // Centre-parted cap of hair, the "bonnet", and a bare ear
+      ctx.fillStyle = P.ruff;
+      ctx.beginPath();
+      ctx.ellipse(-0.6, -3.1, 3.4, 1.6, -0.15, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = P.light;
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(-0.4, -4.4);
+      ctx.lineTo(-0.9, -2.2);
+      ctx.stroke();
+      ctx.fillStyle = P.face;
+      ctx.beginPath();
+      ell(-2.6, -0.2, 1.1, 1.4, 0);
+      ctx.fill();
+    } else if (sub === 'hanuman') {
+      // Pale brow tuft over the black face
+      ctx.fillStyle = P.light;
+      ctx.beginPath();
+      ctx.ellipse(0.8, -2.8, 2.6, 1.2, 0.25, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = P.face;
     ctx.beginPath();
-    ctx.arc(0.7, -0.3, 0.42, 0, TAU);
-    ctx.arc(2.2, -0.15, 0.38, 0, TAU);
+    ell(1.5, 0.6, 2.4, 2.7, 0.12);
+    ell(3.2, 1.9, 1.3, 1, 0.2);
     ctx.fill();
-    glint(0.85, -0.5, 0.16);
+    const blink = (t + a.phase * 3) % 5 < 0.12;
+    if (blink) {
+      ctx.strokeStyle = sub === 'bonnet' ? '#7a4c3c' : '#3a3330';
+      ctx.lineWidth = 0.4;
+      ctx.beginPath();
+      ctx.moveTo(0.7, -0.1); ctx.lineTo(1.7, -0.1);
+      ctx.moveTo(2.1, 0); ctx.lineTo(3.1, 0);
+      ctx.stroke();
+    } else {
+      // Amber eyes stand out on the dark-faced langurs
+      ctx.fillStyle = sub === 'bonnet' ? '#2a1a12' : '#b8893a';
+      ctx.beginPath();
+      ell(1.2, -0.1, 0.55, 0.45, 0);
+      ell(2.6, 0, 0.5, 0.42, 0);
+      ctx.fill();
+      if (sub !== 'bonnet') {
+        ctx.fillStyle = '#0c0a09';
+        ctx.beginPath();
+        ell(1.3, -0.1, 0.25, 0.25, 0);
+        ell(2.7, 0, 0.24, 0.24, 0);
+        ctx.fill();
+      }
+      glint(1.35, -0.3, 0.15);
+    }
+    ctx.strokeStyle = sub === 'bonnet' ? '#8a5a4a' : '#3a3330';
+    ctx.lineWidth = 0.4;
+    ctx.beginPath();
+    ctx.moveTo(2.6, 2.6);
+    ctx.lineTo(3.8, 2.4);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -2831,7 +3009,7 @@
   function drawAnimal(a, t) {
     const still = !a.moving && !a.fly;
     const acting = a.state === 'act' && still && !a.pose;
-    const lying = acting && (a.activity === 'sit' || a.activity === 'rest');
+    const lying = acting && a.kind !== 'monkey' && (a.activity === 'sit' || a.activity === 'rest');
     const headLow = acting && (a.activity === 'graze' || (a.activity === 'drink' && a.atSpot));
     a.headDrop = headLow ? 36 : (acting && a.activity === 'rest') ? 9 : 0;
     gaitAmp = still ? 0 : 1;
@@ -2862,7 +3040,7 @@
       ctx.rect(-95, -95, 190, 95 + feet + 1);
       ctx.clip();
       ctx.translate(0, feet * 0.45);
-    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant') {
+    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant' && a.kind !== 'monkey') {
       // Lean forward so the head reaches the ground (deer lower their neck instead)
       ctx.rotate((a.kind === 'peacock' ? 0.24 : 0.13) + Math.sin(t * 1.5 + a.phase) * 0.02);
     }
@@ -2993,6 +3171,7 @@
           a.x = a.hop.x;
           a.y = a.hop.y;
           a.hop = null;
+          a.shookAt = elapsed;
           a.activity = 'sit';
           a.actTimer = rand(8, 14);
           a.moving = false;
@@ -3020,6 +3199,7 @@
               : (onTree < 6 ? addEmptyBranch(a.treeIndex) : null);
             if (seat) {
               a.hop = { x: seat.x, y: seat.y, seatIndex: seat.seatIndex, speed: rand(58, 88), fromX: a.x, fromY: a.y };
+              a.shookAt = elapsed;
               a.activity = 'play';
             }
             a.actTimer = rand(8, 14);
@@ -3720,24 +3900,100 @@
     ctx.closePath();
   }
 
-  function drawViewfinder(x, y, rw, rh) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-    ctx.lineWidth = 1.5;
-    roundRectPath(x + 1, y + 1, rw - 2, rh - 2, 8);
-    ctx.stroke();
-    const L = Math.min(16, rw * 0.07);
-    ctx.strokeStyle = '#f4efe2';
-    ctx.lineWidth = 2.4;
+  function drawCornerBrackets(corners, arm, width) {
+    ctx.lineWidth = width;
     ctx.lineCap = 'square';
-    const corners = [[x, y, 1, 1], [x + rw, y, -1, 1], [x, y + rh, 1, -1], [x + rw, y + rh, -1, -1]];
+    ctx.lineJoin = 'miter';
     for (const [cx, cy, dx, dy] of corners) {
       ctx.beginPath();
-      ctx.moveTo(cx + dx * L, cy);
+      ctx.moveTo(cx + dx * arm, cy);
       ctx.lineTo(cx, cy);
-      ctx.lineTo(cx, cy + dy * L);
+      ctx.lineTo(cx, cy + dy * arm);
       ctx.stroke();
     }
+  }
+
+  function drawViewfinder(x, y, rw, rh) {
+    ctx.save();
+    const s = Math.min(rw, rh);
+    const pad = Math.max(8, s * 0.04);
+    const line = Math.max(2, s * 0.008);
+    const outerL = Math.min(36, s * 0.14);
+    const innerX = Math.max(36, rw * 0.22);
+    const innerY = Math.max(32, rh * 0.22);
+    const innerL = Math.min(22, s * 0.09);
+    const compact = rw < 300;
+    const fontPx = Math.max(compact ? 10 : 11, Math.round(s * (compact ? 0.04 : 0.034)));
+    const mono = '700 ' + fontPx + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+    ctx.strokeStyle = '#111';
+    drawCornerBrackets(
+      [[x, y, 1, 1], [x + rw, y, -1, 1], [x, y + rh, 1, -1], [x + rw, y + rh, -1, -1]],
+      outerL, line * 1.25
+    );
+    drawCornerBrackets(
+      [
+        [x + innerX, y + innerY, 1, 1],
+        [x + rw - innerX, y + innerY, -1, 1],
+        [x + innerX, y + rh - innerY, 1, -1],
+        [x + rw - innerX, y + rh - innerY, -1, -1]
+      ],
+      innerL, line
+    );
+
+    const cx = x + rw / 2;
+    const cy = y + rh / 2;
+    const rr = Math.max(11, s * 0.048);
+    ctx.lineWidth = Math.max(1.2, line * 0.7);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rr, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - rr * 0.58, cy);
+    ctx.lineTo(cx + rr * 0.58, cy);
+    ctx.moveTo(cx, cy - rr * 0.58);
+    ctx.lineTo(cx, cy + rr * 0.58);
+    ctx.stroke();
+
+    const bx = x + pad;
+    const by = y + pad;
+    const bw = fontPx * 1.75;
+    const bh = fontPx * 0.88;
+    const batt = cameraBatteryLow ? '#c62828' : '#2e7d32';
+    const bars = cameraBatteryLow ? 1 : 3;
+    ctx.strokeStyle = batt;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx + 0.5, by + 0.5, bw, bh);
+    ctx.fillStyle = batt;
+    ctx.fillRect(bx + bw + 0.5, by + bh * 0.28, 2.4, bh * 0.44);
+    const cell = (bw - 5) / 3;
+    for (let i = 0; i < bars; i++) {
+      ctx.fillRect(bx + 2.5 + i * cell, by + 2.5, cell * 0.85, bh - 4);
+    }
+
+    ctx.font = mono;
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(CAMERA_ZOOMS[cameraZoomIndex].toFixed(1) + '×', x + rw - pad, y + pad);
+
+    ctx.textBaseline = 'bottom';
+    if (!compact) {
+      ctx.textAlign = 'left';
+      ctx.fillText('AF', x + pad, y + rh - pad);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = '600 ' + Math.max(compact ? 8 : 9, Math.round(fontPx * 0.82)) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(compact ? '3 · 2 · 1      1 · 2 · 3' : '3  ·  2  ·  1          1  ·  2  ·  3', cx, y + rh - pad);
+    const my = y + rh - pad - fontPx * 1.05;
+    ctx.beginPath();
+    ctx.moveTo(cx, my + fontPx * 0.42);
+    ctx.lineTo(cx - 4.5, my);
+    ctx.lineTo(cx + 4.5, my);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -3766,7 +4022,8 @@
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, w, h);
       ctx.save();
-      roundRectPath(vx, vy, s.w, s.h, 8);
+      ctx.beginPath();
+      ctx.rect(vx, vy, s.w, s.h);
       ctx.clip();
       paintMagnified(t, opticsZoom());
       ctx.restore();
@@ -3941,33 +4198,23 @@
   function captureViewfinderDataURL() {
     if (settingsApi.getCameraHqCapture && settingsApi.getCameraHqCapture()) {
       try {
-        const sharp = captureHqViewfinderDataURL();
+        const sharp = captureFramedDataURL(null);
         if (sharp) return sharp;
       } catch (err) {
         // Low-memory devices can refuse a larger canvas; keep the normal crop.
       }
     }
-    const s = viewfinderSize();
-    const inset = 20;
-    const sx = (aim.x - s.w / 2 + inset) * dpr;
-    const sy = (aim.y - s.h / 2 + inset) * dpr;
-    const sw = Math.max(1, (s.w - inset * 2) * dpr);
-    const sh = Math.max(1, (s.h - inset * 2) * dpr);
-    const out = document.createElement('canvas');
-    out.width = Math.round(sw);
-    out.height = Math.round(sh);
-    out.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
-    return out.toDataURL('image/png');
+    return captureFramedDataURL(dpr);
   }
 
-  // Redraws the framed patch at a higher pixel density instead of stretching the on-screen zoom.
-  function captureHqViewfinderDataURL() {
+  // Redraws the framed patch without the on-screen HUD. Pass null for the sharper capture.
+  function captureFramedDataURL(pxOverride) {
     const s = viewfinderSize();
     const inset = 20;
     const viewW = Math.max(1, s.w - inset * 2);
     const viewH = Math.max(1, s.h - inset * 2);
     const longest = Math.max(viewW, viewH);
-    const px = Math.min(1600 / longest, Math.max(dpr * 2, 2));
+    const px = pxOverride != null ? pxOverride : Math.min(1600 / longest, Math.max(dpr * 2, 2));
     const outW = Math.max(1, Math.round(viewW * px));
     const outH = Math.max(1, Math.round(viewH * px));
     const out = document.createElement('canvas');
@@ -4018,7 +4265,10 @@
 
   function setCamera(on) {
     camera = on;
-    if (on) binoculars = false;
+    if (on) {
+      binoculars = false;
+      cameraBatteryLow = Math.random() < 0.12;
+    }
     lensFind = null;
     setAim(w / 2, h / 2);
     syncOpticsUi();
