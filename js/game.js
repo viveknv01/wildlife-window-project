@@ -510,9 +510,18 @@
     }
     return false;
   };
+  // Walk around the pool on high grass left of the keep-out. Avoid parking on the mid-screen
+  // mullion line: once at the lateral gate, climb above the shore before continuing.
   const aroundPond = (x, y, tx, ty) => {
-    const bypassX = clamp(Math.min((x + tx) * 0.5, w * 0.46), w * 0.08, w * 0.55);
-    const bypassY = groundY(Math.min(y, ty, h * 0.68));
+    let bypassX = clamp(Math.min(x, tx, w * 0.40), w * 0.06, w * 0.42);
+    let bypassY = groundY(Math.min(y, ty, h * (GROUND_TOP + 0.03)));
+    if (Math.abs(x - bypassX) < 16) {
+      bypassY = h * GROUND_TOP + 2;
+      if (y <= h * (GROUND_TOP + 0.05)) {
+        bypassX = clamp(tx > x ? Math.max(tx, w * 0.58) : Math.min(tx, w * 0.34), w * 0.08, w * 0.88);
+        bypassY = h * GROUND_TOP + 2;
+      }
+    }
     return toLand(bypassX, bypassY);
   };
   // Drink from the upper bank, feet on grass, facing the water
@@ -3541,11 +3550,41 @@
   // ---- Creature lifecycle: enter -> act (linger) or cross (pass through) -> exit; flee when a predator appears ----
 
   function moveToward(a, tx, ty, spd, dt) {
-    // Ground animals on the clearing never walk on the pool; off-strip walk-in/out is left alone
+    // Ground animals on the clearing never walk on the pool. Walk-off-bottom uses the left
+    // foliage strip so animals can pass GROUND_BOT into cover (toLand would otherwise clamp them).
     let goalX = tx, goalY = ty;
     let aimX = tx, aimY = ty;
-    const onFloor = !a.fly && !a.perch && !(belowClearing(a.y) && a.x < w * 0.48);
-    if (onFloor) {
+    const grounded = !a.fly && !a.perch;
+    const inLeafStrip = a.x < w * 0.48;
+    const offStrip = grounded && belowClearing(a.y) && inLeafStrip;
+    const wantOffBottom = grounded && belowClearing(ty);
+    let onFloor = grounded && !offStrip;
+
+    if (wantOffBottom && !offStrip) {
+      const gateX = clamp(tx, w * 0.08, w * 0.40);
+      if (a.x > w * 0.42) {
+        // Still right of the leaf corridor: stay on land and walk to the gate first
+        const gate = toLandFor(a, gateX, groundY(Math.min(a.y, h * 0.70)));
+        goalX = aimX = gate.x;
+        goalY = aimY = gate.y;
+        if (pathHitsWater(a.x, a.y, goalX, goalY)) {
+          const via = aroundPond(a.x, a.y, goalX, goalY);
+          if (Math.hypot(via.x - a.x, via.y - a.y) > 4) {
+            aimX = via.x;
+            aimY = via.y;
+          }
+        }
+      } else {
+        // In the strip: free walk down into the shrubs (do not clamp with groundY)
+        onFloor = false;
+        goalX = aimX = gateX;
+        goalY = aimY = ty;
+      }
+    } else if (offStrip) {
+      onFloor = false;
+      goalX = aimX = clamp(tx, w * 0.06, w * 0.46);
+      goalY = aimY = ty;
+    } else if (onFloor) {
       const dest = toLandFor(a, tx, ty);
       goalX = dest.x;
       goalY = dest.y;
@@ -3556,6 +3595,13 @@
         if (Math.hypot(via.x - a.x, via.y - a.y) > 4) {
           aimX = via.x;
           aimY = via.y;
+        } else {
+          // Already at the lateral bypass — climb above the shore instead of freezing mid-window
+          const high = toLandFor(a, clamp(goalX, w * 0.08, w * 0.9), h * GROUND_TOP + 4);
+          if (Math.hypot(high.x - a.x, high.y - a.y) > 4) {
+            aimX = high.x;
+            aimY = high.y;
+          }
         }
       }
     }
@@ -3639,8 +3685,8 @@
     a.pose = null;
     a.activity = 'walk';
     if (a.exitSide === 2) {
-      // Walk down into the foreground vegetation and out of the bottom of the view
-      a.tx = a.x + rand(-50, 50);
+      // Walk down through the left foliage strip (shrubs live there; the pool blocks the right)
+      a.tx = clamp(a.x + rand(-40, 40), w * 0.08, w * 0.40);
       a.ty = h + 70;
     } else {
       a.tx = a.exitSide < 0 ? -edgeOf(a) - rand(0, 30) : w + edgeOf(a) + rand(0, 30);
@@ -4272,7 +4318,8 @@
           a.y = a.homeY;
           beginAct(a);
         } else if (fromBelow) {
-          a.x = a.homeX + rand(-30, 30);
+          // Enter up through the left foliage strip so pathing can cross GROUND_BOT
+          a.x = clamp(a.homeX + rand(-30, 30), w * 0.08, w * 0.40);
           a.y = h + 60 + lag * 0.6;
           a.state = 'enter';
         } else {

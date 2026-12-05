@@ -19,7 +19,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Settings: always start with curtains raised (local preference only, default off)
 - [x] Offline browser use after one online visit (service worker; system fonts)
 - [ ] Add gentle background ambience (only with properly licensed/original audio)
-- [ ] Test on real mobile browsers and fix issues
+- [ ] Test on real mobile browsers and fix issues (mobile pool-bypass pin and downward foliage exit pathing fixed in simulation / narrow viewport)
 
 ## Stage 2 — Better observation
 

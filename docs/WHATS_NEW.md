@@ -4,6 +4,8 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 05/12/2026
 
+- Fixed animals freezing under the window cross when pathing around the pool on mobile.
+- Fixed downward exits so animals walk into the lower foliage and leave the view instead of sticking or vanishing mid-clearing.
 - Let the zoomed camera frame reach the pool snag in the lower-right water.
 - Removed drink-water splash effects from the clearing.
 - Hid drifting light motes while binoculars or the camera are raised, including zoomed camera captures.

@@ -39,7 +39,7 @@ Last updated: 2026-12-05
 - Rarity weights and behaviour settings are configured in `js/game.js`.
 - Sitting poses are still a simple tuck; deer, gaur, elephant, and tiger lower the head or neck for graze/drink, while other species still lean. No full species-specific chewing animation yet.
 - Small optics birds (babblers, pittas, thrush) use distinct stance, crest, and bill shapes under magnification.
-- Behaviour was checked with a headless simulation and in a desktop browser at narrow width; not yet tested on real phones. Binocular aiming by touch was checked with simulated touch events only.
+- Behaviour was checked with a headless simulation and in a desktop browser at narrow width; mobile pathing around the pool and downward foliage exits was fixed after a stuck-centre report. Binocular aiming by touch was checked with simulated touch events only.
 - Through the binoculars the whole scene is drawn twice per frame (dimmed window plus magnified lens); frame rate on lower-end phones has not been measured.
 - The downloaded capture is the rendered scene canvas. With the camera raised the framed patch is redrawn without the HUD. If “Sharper camera captures” is on, that patch is redrawn up to about 1600px on the long side; if that fails, the normal-density crop is used. Binocular captures stay a crop of the lens.
 
