@@ -4314,7 +4314,7 @@
   // Quiet gaps: usually short; sometimes a rare long hush (up to ~40s), very rarely up to ~70s
   function quietDelay() {
     const r = Math.random();
-    return r < 0.78 ? rand(4, 12) : r < 0.95 ? rand(22, 40) : rand(45, 70);
+    return r < 0.78 ? rand(4, 12) : r < 0.95 ? rand(13, 20) : rand(4, 26);
   }
 
   // First look through the window: often quiet, sometimes wildlife is already there, rarely a special event
