@@ -85,7 +85,7 @@
         const count = Math.floor(rand(10, 13));
         const dir = Math.random() < 0.5 ? -1 : 1;
         const baseX = dir > 0 ? rand(w * 0.08, w * 0.28) : rand(w * 0.72, w * 0.92);
-        const baseY = rand(h * 0.64, h * 0.75);
+        const baseY = rand(h * 0.62, h * 0.70);
         const spd = rand(15, 20);
         const list = [];
         for (let i = 0; i < count; i++) {
@@ -93,7 +93,7 @@
           list.push({
             name: 'Asian Elephant (Herd)', eventName: 'Asian Elephant 10+ count', kind: 'elephant', rarity: 'Rare',
             x: baseX - dir * (i * rand(32, 46)) + rand(-10, 10),
-            y: Math.min(h * 0.81, Math.max(h * 0.6, baseY + rand(-24, 28))),
+            y: Math.min(h * 0.64, Math.max(h * 0.6, baseY + rand(-10, 8))),
             dir, phase: rand(0, 7),
             scale: (isCalf ? rand(0.72, 0.86) : rand(1.12, 1.34)) * sc,
             alpha: 0, life: rand(22, 30), age: 0, speed: spd * rand(0.95, 1.05),
@@ -114,7 +114,7 @@
         const count = Math.floor(rand(10, 13));
         const dir = Math.random() < 0.5 ? -1 : 1;
         const baseX = dir > 0 ? rand(w * 0.08, w * 0.28) : rand(w * 0.72, w * 0.92);
-        const baseY = rand(h * 0.64, h * 0.75);
+        const baseY = rand(h * 0.62, h * 0.70);
         const spd = rand(15, 20);
         const list = [];
         for (let i = 0; i < count; i++) {
@@ -125,7 +125,7 @@
             eventName: 'Asian Elephant with Tusker 10+ count',
             kind: 'elephant', tusks: hasTusks, rarity: 'Ultra Rare',
             x: baseX - dir * (i * rand(34, 48)) + rand(-10, 10),
-            y: Math.min(h * 0.81, Math.max(h * 0.6, baseY + rand(-24, 28))),
+            y: Math.min(h * 0.64, Math.max(h * 0.6, baseY + rand(-10, 8))),
             dir, phase: rand(0, 7),
             scale: (hasTusks ? 1.42 : isCalf ? 0.76 : rand(1.14, 1.32)) * sc,
             alpha: 0, life: rand(22, 30), age: 0, speed: spd * rand(0.96, 1.04),
@@ -392,6 +392,7 @@
   let w = 900, h = 520, dpr = 1, last = 0, creatures = [], nextSpawn = 2.2, nextSmall = 5, elapsed = 0, toastTimer = 0, wind = 0;
   let perchTrees = [];
   let branchSeats = [];
+  let snagSeats = [];
   let pendingAnnounce = null;
   let activeEvent = null;
   let eventCooldown = 0;
@@ -456,58 +457,74 @@
   const speedScale = () => clamp(w / 850, 0.6, 1.15);
   const edgeOf = a => 52 * a.scale + 10;
   const inView = a => a.x > 0 && a.x < w && a.y < h + 10;
-  // Drink pool (larger clearing landmark). Animals path on land outside this ellipse only.
-  const pond = () => ({ x: w * 0.58, y: h * 0.718, rx: Math.max(52, w * 0.125), ry: Math.max(16, h * 0.042) });
-  const inWater = (x, y, margin = 0) => {
-    const p = pond();
-    const rx = p.rx + margin, ry = p.ry + margin;
-    if (rx <= 0 || ry <= 0) return false;
-    const dx = (x - p.x) / rx, dy = (y - p.y) / ry;
-    return dx * dx + dy * dy < 1;
-  };
-  // Push a ground point onto the bank so feet never stand in the water
-  const toLand = (x, y, margin = 8) => {
-    const p = pond();
-    const rx = p.rx + margin, ry = p.ry + margin;
-    const dx = x - p.x, dy = y - p.y;
-    const nx = dx / Math.max(1e-6, rx), ny = dy / Math.max(1e-6, ry);
-    const d2 = nx * nx + ny * ny;
-    if (d2 >= 1) return { x, y: groundY(y) };
-    let ux = nx, uy = ny;
-    if (d2 < 1e-8) { ux = 0; uy = 1; }
-    else {
-      const inv = 1 / Math.sqrt(d2);
-      ux *= inv; uy *= inv;
+  // Edge of a large pool in the lower right. Keep-out is slightly larger than the painted water.
+  const pond = () => ({ x: w * 0.96, y: h * 1.02 });
+  const pondProbe = document.createElement('canvas').getContext('2d');
+  let pondPaintPath = null, pondKeepPath = null;
+  const pondShoreTop = () => {
+    let top = h * 0.76;
+    for (const p of pondShorePoints()) {
+      if (p.x > w * 0.42 && p.x < w * 1.08) top = Math.min(top, p.y);
     }
-    // Slightly past the rim so float error never leaves feet inside the water ellipse
-    const out = 1.03;
-    return { x: p.x + ux * rx * out, y: groundY(p.y + uy * ry * out) };
+    return top;
   };
-  // True when the straight segment from A to B crosses the water (for around-the-pool routing)
-  const pathHitsWater = (x0, y0, x1, y1, margin = 6) => {
-    for (let i = 1; i <= 8; i++) {
-      const u = i / 8;
-      if (inWater(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, margin)) return true;
+  const inWater = (x, y) => {
+    // Hard lower-right keep-out so bulky animals cannot stand in the painted water
+    if (x > w * 0.46 && y > pondShoreTop() - 8) return true;
+    return !!(pondKeepPath && pondProbe.isPointInPath(pondKeepPath, x, y));
+  };
+  const belowClearing = y => y > h * GROUND_BOT + 12;
+  const landYRight = (y, feet = 24) => clamp(y, h * GROUND_TOP, pondShoreTop() - feet * 0.82 - 6);
+  const toLand = (x, y, feet = 24) => {
+    // Walk-off-bottom is allowed only left of the pool
+    if (belowClearing(y) && x < w * 0.48) return { x, y };
+    let px = x, py = y;
+    if (px > w * 0.46) py = landYRight(py, feet);
+    if (!inWater(px, py)) {
+      if (px > w * 0.46) return { x: px, y: landYRight(py, feet) };
+      return { x: px, y: groundY(py) };
+    }
+    let ux = -0.4, uy = -0.92;
+    const cx = w * 0.96, cy = h * 1.04;
+    const dx = px - cx, dy = py - cy;
+    if (Math.hypot(dx, dy) > 4) { ux = dx; uy = dy; }
+    if (uy > -0.5) uy = -0.92;
+    if (ux > 0.05) ux = -0.5;
+    const n = Math.hypot(ux, uy) || 1;
+    ux /= n; uy /= n;
+    for (let i = 0; i < 32; i++) {
+      px += ux * 8;
+      py += uy * 8;
+      if (!inWater(px, py)) break;
+    }
+    if (px > w * 0.46) py = landYRight(py, feet);
+    else if (!belowClearing(py)) py = groundY(py);
+    return { x: px, y: py };
+  };
+  const toLandFor = (a, x, y) => toLand(x, y, (FEET_Y[a.kind] || 22) * (a.scale || 1));
+  const pathHitsWater = (x0, y0, x1, y1) => {
+    if (belowClearing(y0) || belowClearing(y1)) return false;
+    for (let i = 1; i <= 12; i++) {
+      const u = i / 12;
+      if (inWater(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u)) return true;
     }
     return false;
   };
-  // Detour waypoint on the near or far bank so crossers go around the pool, not through it
-  const aroundPond = (x, y, tx, ty, margin = 10) => {
-    const p = pond();
-    const preferNear = ((y + ty) * 0.5) >= p.y;
-    const bypassY = preferNear
-      ? groundY(p.y + p.ry + margin + 6)
-      : groundY(p.y - p.ry - margin - 4);
-    return toLand(clamp((x + tx) * 0.5, p.x - p.rx, p.x + p.rx), bypassY, margin);
+  const aroundPond = (x, y, tx, ty) => {
+    const bypassX = clamp(Math.min((x + tx) * 0.5, w * 0.46), w * 0.08, w * 0.55);
+    const bypassY = groundY(Math.min(y, ty, h * 0.68));
+    return toLand(bypassX, bypassY);
   };
-  // Bank approach for drink: lateral shore with a slight near-side bias, never inside the water
+  // Drink from the upper bank, feet on grass, facing the water
   const drinkBank = (a) => {
-    const p = pond();
-    const side = a.x < p.x ? -1 : 1;
-    const pad = 12 + 20 * (a.scale || 1);
-    const rawX = p.x + side * (p.rx + pad + rand(0, 14));
-    const rawY = p.y + p.ry * 0.55 + rand(-6, 12);
-    return toLand(rawX, rawY, pad);
+    const pts = pondShorePoints();
+    const upper = pts.filter(p => p.y < h * 0.86 && p.x > w * 0.4 && p.x < w * 0.98);
+    const p = upper.length ? upper[Math.floor(rand(0, upper.length))] : pts[7];
+    const cx = w * 0.96, cy = h * 1.02;
+    const dx = p.x - cx, dy = p.y - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    const out = 18 + 22 * (a.scale || 1);
+    return toLandFor(a, p.x + dx / d * out, p.y + dy / d * out);
   };
   // Prey run from predators; birds (including peafowl) and tuskers hold their ground
   const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && !(c.kind === 'elephant' && c.tusks);
@@ -635,9 +652,9 @@
     let mx, my;
     if (camera) {
       const s = viewfinderSize();
-      // Keep the whole rectangle on the canvas. Zoom only changes what is magnified inside it.
-      mx = s.w / 2;
-      my = s.h / 2;
+      // Keep the magnified source on the painted scene. The frame itself may sit nearer the canvas edge.
+      mx = s.w / (2 * z);
+      my = s.h / (2 * z);
     } else {
       mx = my = lensRadius() / z;
     }
@@ -746,6 +763,223 @@
   }
 
   // Everything in the forest that does not move: sky, ridges, trees, floor, and the pool
+  function pondShorePoints() {
+    const jx = (i, a) => (hash(910 + i) - 0.5) * w * a;
+    const jy = (i, a) => (hash(930 + i) - 0.5) * h * a;
+    return [
+      { x: w * 1.24, y: h * 1.18 },
+      { x: w * 0.98 + jx(1, 0.03), y: h * 1.10 },
+      { x: w * 0.80 + jx(2, 0.04), y: h * 1.05 + jy(2, 0.02) },
+      { x: w * 0.62 + jx(3, 0.035), y: h * 0.99 + jy(3, 0.02) },
+      { x: w * 0.52 + jx(4, 0.03), y: h * 0.92 + jy(4, 0.018) },
+      { x: w * 0.60 + jx(5, 0.035), y: h * 0.88 + jy(5, 0.016) },
+      { x: w * 0.48 + jx(6, 0.03), y: h * 0.84 + jy(6, 0.014) },
+      { x: w * 0.58 + jx(7, 0.035), y: h * 0.80 + jy(7, 0.014) },
+      { x: w * 0.72 + jx(8, 0.035), y: h * 0.768 + jy(8, 0.014) },
+      { x: w * 0.86 + jx(9, 0.03), y: h * 0.782 + jy(9, 0.012) },
+      { x: w * 0.98 + jx(10, 0.03), y: h * 0.758 + jy(10, 0.012) },
+      { x: w * 1.10 + jx(11, 0.025), y: h * 0.80 + jy(11, 0.012) },
+      { x: w * 1.20, y: h * 0.90 + jy(12, 0.01) },
+      { x: w * 1.26, y: h * 1.02 }
+    ];
+  }
+
+  function tracePondShore(g, inset = 0) {
+    let pts = pondShorePoints();
+    if (inset) {
+      const cx = w * 0.90, cy = h * 0.92;
+      pts = pts.map(pt => {
+        const dx = pt.x - cx, dy = pt.y - cy;
+        const d = Math.hypot(dx, dy) || 1;
+        return { x: pt.x - dx / d * inset, y: pt.y - dy / d * inset };
+      });
+    }
+    const n = pts.length;
+    const mid = i => {
+      const a = pts[i], b = pts[(i + 1) % n];
+      return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+    };
+    const start = mid(n - 1);
+    g.moveTo(start.x, start.y);
+    for (let i = 0; i < n; i++) {
+      const m = mid(i);
+      g.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
+    }
+    g.closePath();
+  }
+
+  // Visible shore height at x: the highest pond edge that crosses this column.
+  function shoreYAt(x) {
+    const pts = pondShorePoints();
+    let best = null;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if ((a.x - x) * (b.x - x) > 0) continue;
+      const u = (x - a.x) / ((b.x - a.x) || 1);
+      const y = a.y + (b.y - a.y) * u;
+      if (y > h * 0.95) continue;
+      if (best == null || y < best) best = y;
+    }
+    return best == null ? h * 0.8 : best;
+  }
+
+  // Bare drowned snag in the lower-right water, where the trunk meets the surface.
+  function snagLayout() {
+    const x = w * 0.89;
+    const surfaceY = h * 0.90;
+    const topY = surfaceY - h * 0.14;
+    const baseY = surfaceY + h * 0.08;
+    const u = h * 0.15;
+    const tw = Math.max(1.15, h * 0.0032);
+    const P = (nx, ny) => ({ x: x + nx * w * 0.11, y: surfaceY + ny * u });
+    const seg = (a, b, width, bow, seat) => ({
+      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      w: width, bow: bow == null ? 0.045 : bow, seat: !!seat
+    });
+    const fork = P(0.02, -0.22);
+    const L = P(-0.46, -0.46);
+    const R = P(0.50, -0.38);
+    const branches = [
+      seg(P(0, 0.36), fork, tw * 4.8, 0.02),
+      seg(fork, L, tw * 2.6, 0.06),
+      seg(L, P(-0.68, -0.62), tw * 1.4, 0.04, true),
+      seg(fork, R, tw * 2.5, -0.05),
+      seg(R, P(0.72, -0.22), tw * 1.4, 0.04, true),
+      seg(fork, P(0.06, -0.68), tw * 1.7, 0.02),
+      seg(P(0.06, -0.68), P(-0.1, -0.84), tw * 1.1, 0.03, true)
+    ];
+    const rocks = [
+      { x: w * 0.64, y: shoreYAt(w * 0.64) + h * 0.02, rx: h * 0.015 },
+      { x: w * 0.70, y: shoreYAt(w * 0.70) + h * 0.03, rx: h * 0.011 },
+      { x: w * 0.91, y: shoreYAt(w * 0.91) + h * 0.02, rx: h * 0.013 }
+    ];
+    const log = {
+      x1: w * 0.60,
+      y1: shoreYAt(w * 0.60) + h * 0.01,
+      x2: w * 0.70,
+      y2: shoreYAt(w * 0.70) + h * 0.055,
+      wd: Math.max(7, h * 0.015)
+    };
+    const foot = 9 * 0.72 * Math.min(w / 850, 1.15);
+    const seats = branches.filter(b => b.seat).map((b, seatIndex) => ({
+      treeIndex: 100,
+      seatIndex,
+      snag: true,
+      x: b.x1 + (b.x2 - b.x1) * 0.62,
+      y: b.y1 + (b.y2 - b.y1) * 0.62 - foot,
+      r: h * 0.04
+    }));
+    snagSeats = seats;
+    return { x, topY, baseY, surfaceY, wd: tw * 4.8, branches, rocks, log, seats };
+  }
+
+  function snagLimbCurve(b) {
+    const dx = b.x2 - b.x1, dy = b.y2 - b.y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len, py = dx / len;
+    const bow = len * (b.bow == null ? 0.14 : b.bow);
+    return {
+      x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2,
+      cx: (b.x1 + b.x2) * 0.5 + px * bow,
+      cy: (b.y1 + b.y2) * 0.5 + py * bow
+    };
+  }
+
+  function drawSnagTwigs(g, branches, col) {
+    g.strokeStyle = col;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const ordered = branches.slice().sort((a, b) => b.w - a.w);
+    for (const b of ordered) {
+      const c = snagLimbCurve(b);
+      g.lineWidth = b.w;
+      g.beginPath();
+      g.moveTo(c.x1, c.y1);
+      g.quadraticCurveTo(c.cx, c.cy, c.x2, c.y2);
+      g.stroke();
+    }
+  }
+
+  function drawSnagLog(g, log, color) {
+    const dx = log.x2 - log.x1, dy = log.y2 - log.y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len * log.wd * 0.5, ny = dx / len * log.wd * 0.5;
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(log.x1 + nx, log.y1 + ny);
+    g.lineTo(log.x2 + nx, log.y2 + ny);
+    g.lineTo(log.x2 - nx, log.y2 - ny);
+    g.lineTo(log.x1 - nx, log.y1 - ny);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.ellipse(log.x1, log.y1, log.wd * 0.46, log.wd * 0.32, Math.atan2(dy, dx), 0, TAU);
+    g.fill();
+  }
+
+  function drawSnagRock(g, rock, capOnly) {
+    const ry = rock.rx * 0.46;
+    g.fillStyle = capOnly ? '#5c6354' : '#3e463c';
+    g.beginPath();
+    if (capOnly) g.ellipse(rock.x, rock.y, rock.rx, ry, -0.12, Math.PI, TAU);
+    else g.ellipse(rock.x, rock.y + ry * 0.15, rock.rx * 1.05, ry, -0.12, 0, TAU);
+    g.fill();
+    if (!capOnly) return;
+    g.fillStyle = 'rgba(150, 158, 132, 0.45)';
+    g.beginPath();
+    g.ellipse(rock.x + rock.rx * 0.12, rock.y - ry * 0.35, rock.rx * 0.4, ry * 0.38, -0.2, Math.PI, TAU);
+    g.fill();
+  }
+
+  // Under the water fill: stump base, rock bodies, and the whole log.
+  function drawSnagSubmerged(g, lay) {
+    drawSnagTwigs(g, lay.branches, '#5a3d2c');
+    lay.rocks.forEach(rock => drawSnagRock(g, rock, false));
+    drawSnagLog(g, lay.log, '#3a342c');
+  }
+
+  // Bare crown. Drawn again after the animals so they pass behind it.
+  function drawSnagAbove(g, lay) {
+    g.save();
+    const enter = Math.max(10, h * 0.018);
+    g.beginPath();
+    g.rect(0, 0, w, lay.surfaceY + enter);
+    g.clip();
+    drawSnagTwigs(g, lay.branches, '#5c4030');
+    drawSnagTwigs(g, lay.branches.map(b => ({ ...b, w: Math.max(0.7, b.w * 0.42) })), '#8a6244');
+    g.restore();
+    lay.rocks.forEach(rock => drawSnagRock(g, rock, true));
+    const cut = lay.log.y1 + (lay.log.y2 - lay.log.y1) * 0.48;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, w, cut);
+    g.clip();
+    drawSnagLog(g, lay.log, '#5a4c3c');
+    g.restore();
+  }
+
+  function drawSnagReflection(g, lay) {
+    const mirror = y => lay.surfaceY + (lay.surfaceY - y) * 0.62;
+    const mirrored = lay.branches.map(b => ({
+      x1: b.x1, y1: mirror(b.y1),
+      x2: b.x2, y2: mirror(b.y2),
+      w: Math.max(0.8, b.w * 0.85),
+      bow: b.bow
+    }));
+    g.save();
+    g.globalAlpha = 0.34;
+    drawSnagTwigs(g, mirrored, '#243832');
+    g.restore();
+  }
+
+  function rebuildPondPaths() {
+    pondPaintPath = new Path2D();
+    pondKeepPath = new Path2D();
+    tracePondShore(pondPaintPath, 0);
+    // Keep-out larger than the paint so bulky animals (elephants) stay on grass
+    tracePondShore(pondKeepPath, -Math.max(26, h * 0.05));
+  }
+
   function paintBackdrop(g) {
     // Hazy morning sky
     const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
@@ -917,76 +1151,76 @@
       g.fill();
     });
 
-    // Secondary clearing landmark: a low rock shelf just west of the drink pool
+    // Edge of a large forest pool: uneven muddy bank, then still water (ripples are live)
     {
-      const p0 = pond();
-      const bx = p0.x - p0.rx * 1.35, by = p0.y + p0.ry * 0.35;
-      [[0, 0, 1.15], [0.55, 0.12, 0.72], [-0.4, 0.18, 0.55]].forEach(([ox, oy, s], i) => {
-        const rx = h * 0.028 * s, x = bx + ox * h * 0.04, y = by + oy * h * 0.02;
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.strokeStyle = '#5a5238';
+      g.lineWidth = Math.max(18, h * 0.034);
+      g.beginPath();
+      tracePondShore(g, 0);
+      g.stroke();
+      g.strokeStyle = '#3d4630';
+      g.lineWidth = Math.max(11, h * 0.02);
+      g.beginPath();
+      tracePondShore(g, 0);
+      g.stroke();
+      g.strokeStyle = '#2a382c';
+      g.lineWidth = Math.max(5, h * 0.01);
+      g.beginPath();
+      tracePondShore(g, 0);
+      g.stroke();
+      const lay = snagLayout();
+      drawSnagSubmerged(g, lay);
+      const water = g.createLinearGradient(0, h * 0.64, 0, h);
+      water.addColorStop(0, '#4a6e68');
+      water.addColorStop(0.28, '#6d9a92');
+      water.addColorStop(0.62, '#9ec4ba');
+      water.addColorStop(1, '#c5ddd4');
+      g.fillStyle = water;
+      g.beginPath();
+      tracePondShore(g, 0);
+      g.fill();
+      g.save();
+      g.beginPath();
+      tracePondShore(g, 0);
+      g.clip();
+      const refl = g.createLinearGradient(0, h * 0.62, 0, h * 0.82);
+      refl.addColorStop(0, 'rgba(170,198,184,0.38)');
+      refl.addColorStop(0.55, 'rgba(110,140,125,0.16)');
+      refl.addColorStop(1, 'rgba(80,110,95,0)');
+      g.fillStyle = refl;
+      g.fillRect(w * 0.4, h * 0.6, w * 0.7, h * 0.28);
+      g.fillStyle = 'rgba(55,85,72,0.16)';
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        g.ellipse(
+          w * (0.58 + hash(k + 910) * 0.4),
+          h * (0.70 + hash(k + 920) * 0.12),
+          w * (0.05 + hash(k + 930) * 0.06),
+          h * 0.035,
+          -0.2,
+          0, TAU
+        );
+        g.fill();
+      }
+      drawSnagReflection(g, lay);
+      g.restore();
+      drawSnagAbove(g, lay);
+      // A couple of low stones on the grass beside the visible shore
+      const bx = w * 0.42, by = h * 0.74;
+      [[0, 0, 1], [0.7, 0.18, 0.62]].forEach(([ox, oy, s], i) => {
+        const rx = h * 0.02 * s, x = bx + ox * h * 0.035, y = by + oy * h * 0.018;
         g.fillStyle = i ? '#5e6554' : '#4e5548';
         g.beginPath();
-        g.ellipse(x, y, rx, rx * 0.48, -0.12 + i * 0.08, Math.PI * 0.95, TAU + 0.1);
+        g.ellipse(x, y, rx, rx * 0.48, -0.1, Math.PI * 0.95, TAU + 0.1);
         g.fill();
-        g.fillStyle = 'rgba(140,148,120,0.45)';
+        g.fillStyle = 'rgba(140,148,120,0.4)';
         g.beginPath();
-        g.ellipse(x + rx * 0.15, y - rx * 0.18, rx * 0.45, rx * 0.22, -0.2, Math.PI, TAU);
+        g.ellipse(x + rx * 0.15, y - rx * 0.16, rx * 0.42, rx * 0.2, -0.2, Math.PI, TAU);
         g.fill();
       });
     }
-
-    // Forest drink pool: wide muddy bank, depth banding, soft sky reflection (reeds sway live)
-    const p = pond();
-    g.fillStyle = '#5a5238';
-    g.beginPath();
-    g.ellipse(p.x, p.y + 2, p.rx + 14, p.ry + 9, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = '#3d4630';
-    g.beginPath();
-    g.ellipse(p.x + 2, p.y + 1.5, p.rx + 8, p.ry + 5, 0, 0, TAU);
-    g.fill();
-    // Damp dark soil ring between bank and water
-    g.fillStyle = '#2a382c';
-    g.beginPath();
-    g.ellipse(p.x, p.y + 0.5, p.rx + 3.5, p.ry + 2.2, 0, 0, TAU);
-    g.fill();
-    const water = g.createLinearGradient(0, p.y - p.ry, 0, p.y + p.ry);
-    water.addColorStop(0, '#3a5a55');
-    water.addColorStop(0.35, '#5f8a82');
-    water.addColorStop(0.7, '#8fb5aa');
-    water.addColorStop(1, '#c5ddd0');
-    g.fillStyle = water;
-    g.beginPath();
-    g.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
-    g.fill();
-    // Soft reflection of the far canopy / sky
-    g.save();
-    g.beginPath();
-    g.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
-    g.clip();
-    const refl = g.createLinearGradient(0, p.y - p.ry, 0, p.y);
-    refl.addColorStop(0, 'rgba(167,195,179,0.35)');
-    refl.addColorStop(0.55, 'rgba(110,140,120,0.18)');
-    refl.addColorStop(1, 'rgba(80,110,95,0)');
-    g.fillStyle = refl;
-    g.fillRect(p.x - p.rx, p.y - p.ry, p.rx * 2, p.ry);
-    g.fillStyle = 'rgba(60,90,75,0.2)';
-    for (let k = 0; k < 5; k++) {
-      const cx = p.x + (hash(k + 910) - 0.5) * p.rx * 1.5;
-      g.beginPath();
-      g.ellipse(cx, p.y - p.ry * (0.15 + hash(k + 920) * 0.35), p.rx * (0.12 + hash(k + 930) * 0.1), p.ry * 0.22, 0, 0, TAU);
-      g.fill();
-    }
-    g.restore();
-    // Still reed bases on the far bank (tips sway every frame in drawBackground)
-    g.strokeStyle = '#4a6338';
-    g.lineWidth = 1.4;
-    g.beginPath();
-    for (let k = 0; k < 14; k++) {
-      const rx0 = p.x - p.rx * 0.95 + k * (p.rx * 1.9 / 13);
-      g.moveTo(rx0, p.y - p.ry * 0.15);
-      g.lineTo(rx0 + (hash(k + 5) - 0.5) * 2, p.y - p.ry * 0.55 - hash(k) * 6);
-    }
-    g.stroke();
   }
 
   let bgCache = null;
@@ -998,6 +1232,7 @@
     const g = bgCache.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     paintBackdrop(g);
+    rebuildPondPaths();
   }
 
   function drawBackground(t, throughLens) {
@@ -1006,37 +1241,96 @@
     if (!throughLens && bgCache && bgCache.width > 0 && bgCache.height > 0) ctx.drawImage(bgCache, 0, 0, w, h);
     else paintBackdrop(ctx);
 
-    // Light moving on the pool, plus soft reed sway along the far bank
-    const p = pond();
+    // Live water: slow caustics, drifting highlights, and broken shore foam
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
+    tracePondShore(ctx, 0);
     ctx.clip();
-    ctx.fillStyle = 'rgba(236,244,232,0.45)';
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 7; k++) {
+      const phase = t * (0.18 + k * 0.025) + k * 1.4;
+      const pulse = 0.5 + 0.5 * Math.sin(phase);
+      ctx.fillStyle = 'rgba(236,246,236,' + (0.06 + 0.1 * pulse).toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(
-        p.x + Math.sin(t * 0.45 + k * 1.7) * p.rx * 0.55,
-        p.y + (k - 1.4) * p.ry * 0.32,
-        p.rx * (0.3 - k * 0.04),
-        p.ry * 0.11,
-        0, 0, TAU
+        w * (0.72 + Math.sin(phase) * 0.08),
+        h * (0.80 + k * 0.028) + Math.cos(phase * 0.65) * 7,
+        w * (0.16 - k * 0.012),
+        h * (0.018 + 0.008 * pulse),
+        0.12 * Math.sin(phase * 0.45),
+        0, TAU
       );
       ctx.fill();
     }
-    ctx.restore();
-    ctx.strokeStyle = '#6a8752';
+    ctx.strokeStyle = 'rgba(255,255,248,0.28)';
     ctx.lineWidth = 1.15;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    for (let k = 0; k < 16; k++) {
-      const rx0 = p.x - p.rx * 0.98 + k * (p.rx * 1.96 / 15);
-      const sway = Math.sin(t * 1.1 + k * 0.55) * 3.5 + Math.sin(t * 0.4 + k) * 1.5;
-      const tipY = p.y - p.ry * 0.7 - hash(k + 40) * h * 0.028;
-      ctx.moveTo(rx0, p.y - p.ry * 0.05);
-      ctx.quadraticCurveTo(rx0 + sway * 0.35, tipY + 6, rx0 + sway, tipY);
+    for (let k = 0; k < 6; k++) {
+      const u = (t * 0.06 + k * 0.17) % 1;
+      const x0 = w * (0.48 + u * 0.5);
+        const y0 = h * (0.78 + hash(k + 44) * 0.08) + Math.sin(t * 0.55 + k) * 3.5;
+      const lift = Math.sin(t * 0.9 + k * 1.3) * 4;
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x0 + 22, y0 + 2 + lift * 0.4, x0 + 48, y0 + lift * 0.15);
     }
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,250,0.55)';
+    for (let k = 0; k < 10; k++) {
+      const spark = 0.5 + 0.5 * Math.sin(t * 1.7 + k * 2.3);
+      if (spark < 0.72) continue;
+      ctx.globalAlpha = (spark - 0.72) * 2.2;
+      ctx.beginPath();
+      ctx.arc(
+        w * (0.52 + hash(k + 70) * 0.42),
+        h * (0.78 + hash(k + 80) * 0.12),
+        0.7 + spark * 0.7,
+        0, TAU
+      );
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Slow rings where the snag and the in-water rocks meet the surface
+    {
+      const lay = snagLayout();
+      const rings = [{ x: lay.x, y: lay.surfaceY + h * 0.02, rx: h * 0.05, ry: h * 0.012 }];
+      lay.rocks.forEach(rock => rings.push({ x: rock.x, y: rock.y, rx: rock.rx * 2.4, ry: rock.rx * 0.7 }));
+      ctx.lineCap = 'round';
+      rings.forEach((ring, i) => {
+        const breath = 0.22 + 0.1 * Math.sin(t * 0.65 + i * 1.4);
+        ctx.strokeStyle = 'rgba(232,240,228,' + breath.toFixed(3) + ')';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(
+          ring.x,
+          ring.y + Math.sin(t * 0.5 + i) * 1.2,
+          ring.rx * (1 + 0.06 * Math.sin(t * 0.7 + i)),
+          ring.ry,
+          0,
+          0, TAU
+        );
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+    // Broken foam only on the visible grass-side rim (not a full oval outline)
+    {
+      const pts = pondShorePoints();
+      const breath = 0.18 + 0.1 * Math.sin(t * 0.7);
+      ctx.strokeStyle = 'rgba(232,240,228,' + breath.toFixed(3) + ')';
+      ctx.lineWidth = 2 + Math.sin(t * 0.55) * 0.35;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 4; i <= 11 && i < pts.length - 1; i++) {
+        if (i % 2 === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.quadraticCurveTo(
+          pts[i].x + Math.sin(t * 0.8 + i) * 2,
+          pts[i].y + Math.cos(t * 0.6 + i) * 1.5,
+          pts[i + 1].x,
+          pts[i + 1].y
+        );
+      }
+      ctx.stroke();
+    }
 
     // Sunlight shafts slanting down from the right, fading toward the ground
     for (let i = 0; i < 5; i++) {
@@ -1054,15 +1348,17 @@
       ctx.fill();
     }
 
-    // Drifting motes caught in the light
-    ctx.fillStyle = 'rgba(250,244,205,0.55)';
-    ctx.beginPath();
-    for (let i = 0; i < 9; i++) {
-      const mx = (hash(i + 40) * w + Math.sin(t * 0.3 + i * 2.2) * 26 + w) % Math.max(1, w);
-      const my = h * (0.3 + hash(i + 50) * 0.36) + Math.sin(t * 0.5 + i) * 9;
-      disc(ctx, mx, my, 0.9 + hash(i + 60) * 0.7);
+    // Drifting motes stay on the open window. Optics and zoomed captures leave them out.
+    if (!throughLens && !opticsOn()) {
+      ctx.fillStyle = 'rgba(250,244,205,0.55)';
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const mx = (hash(i + 40) * w + Math.sin(t * 0.3 + i * 2.2) * 26 + w) % Math.max(1, w);
+        const my = h * (0.3 + hash(i + 50) * 0.36) + Math.sin(t * 0.5 + i) * 9;
+        disc(ctx, mx, my, 0.9 + hash(i + 60) * 0.7);
+      }
+      ctx.fill();
     }
-    ctx.fill();
     if (!throughLens) drawCrownRustle(t);
   }
 
@@ -1134,10 +1430,11 @@
     ctx.fillStyle = shade;
     ctx.fillRect(0, h * 0.8, w, h * 0.2);
 
-    // Foreground shrubs, back rows first: shaded base, leafy mass, sunlit leaves
+    // Foreground shrubs, back rows first. Keep the lower-right pool clear of tall plants.
     for (let row = 0; row < 4; row++) {
       for (let i = row; i < 26; i += 4) {
         const x = (i / 25) * w + Math.sin(i * 12) * 14 + Math.sin(t * 0.7 + i * 1.3) * 1.2;
+        if (x > w * 0.5) continue;
         const y = h * (0.83 + row * 0.035);
         const r = h * (0.045 + (i % 3) * 0.012);
         const col = ['#294d37', '#34583b', '#3b6541'][i % 3];
@@ -1162,9 +1459,10 @@
       }
     }
 
-    // Fern-like undergrowth between the shrubs
+    // Fern-like undergrowth between the shrubs (not over the pool)
     for (let c = 0; c < 7; c++) {
       const bx = (c + 0.5) / 7 * w + (hash(c + 20) - 0.5) * w * 0.07;
+      if (bx > w * 0.5) continue;
       const by = h * (0.94 + hash(c + 25) * 0.05);
       for (let f = 0; f < 5; f++) {
         const ang = (f - 2) * 0.5 + Math.sin(t * 0.6 + c + f) * 0.04;
@@ -1177,9 +1475,8 @@
     drawLeaf(0, h * 1.01, 0.9 + lean, h * 0.2, '#213f2d');
     drawLeaf(w * 0.02, h * 1.02, 0.5 + lean, h * 0.26, '#1f3d2b');
     drawLeaf(w * 0.05, h * 1.02, 0.14 - lean, h * 0.2, '#28492f');
-    drawLeaf(w, h * 1.01, -0.9 - lean, h * 0.2, '#213f2d');
-    drawLeaf(w * 0.98, h * 1.02, -0.5 - lean, h * 0.26, '#1f3d2b');
-    drawLeaf(w * 0.95, h * 1.02, -0.14 + lean, h * 0.2, '#28492f');
+    drawLeaf(w, h * 1.04, -0.95 - lean, h * 0.08, '#213f2d');
+    drawLeaf(w * 0.98, h * 1.05, -0.55 - lean, h * 0.07, '#1f3d2b');
 
     // Grass blades bending in the breeze
     for (let pass = 0; pass < 2; pass++) {
@@ -1188,6 +1485,7 @@
       ctx.beginPath();
       for (let i = pass; i < 90; i += 2) {
         const x = hash(i + 700) * w, y = h * (0.86 + hash(i + 800) * 0.13);
+        if (x > w * 0.5 && y < h * 0.96) continue;
         const len = h * (0.025 + hash(i + 900) * 0.035);
         const bend = Math.sin(t * 1.1 + i) * 3 + (hash(i + 950) - 0.5) * 8;
         ctx.moveTo(x, y);
@@ -2697,8 +2995,8 @@
     // Stance: babblers upright, pittas squat/hunched, thrush intermediate and alert
     const stanceY = pitta || hooded ? 1.2 : thrush ? 0.2 : -0.8;
     const bodyRot = pitta || hooded ? 0.28 : thrush ? -0.05 : -0.18;
-    if (a.perch) drawPerchBranch();
-    else drawShadow(babbler ? 7 : 6, 1.4, babbler ? 7.2 : 6.5);
+    if (a.perch && !a.onSnag) drawPerchBranch();
+    else if (!a.perch) drawShadow(babbler ? 7 : 6, 1.4, babbler ? 7.2 : 6.5);
     ctx.translate(0, -hop + stanceY);
     ctx.rotate(bodyRot);
 
@@ -3243,18 +3541,18 @@
   // ---- Creature lifecycle: enter -> act (linger) or cross (pass through) -> exit; flee when a predator appears ----
 
   function moveToward(a, tx, ty, spd, dt) {
-    // Ground animals never walk on the drink pool — route around the water ellipse
+    // Ground animals on the clearing never walk on the pool; off-strip walk-in/out is left alone
     let goalX = tx, goalY = ty;
     let aimX = tx, aimY = ty;
-    if (!a.fly && !a.perch) {
-      const dest = toLand(tx, ty, 8);
+    const onFloor = !a.fly && !a.perch && !(belowClearing(a.y) && a.x < w * 0.48);
+    if (onFloor) {
+      const dest = toLandFor(a, tx, ty);
       goalX = dest.x;
       goalY = dest.y;
       aimX = goalX;
       aimY = goalY;
-      if (pathHitsWater(a.x, a.y, goalX, goalY, 6)) {
-        const via = aroundPond(a.x, a.y, goalX, goalY, 10);
-        // Aim at the bypass until the straight path to the goal is clear of water
+      if (pathHitsWater(a.x, a.y, goalX, goalY)) {
+        const via = aroundPond(a.x, a.y, goalX, goalY);
         if (Math.hypot(via.x - a.x, via.y - a.y) > 4) {
           aimX = via.x;
           aimY = via.y;
@@ -3263,7 +3561,7 @@
     }
     const dx = aimX - a.x, dy = aimY - a.y, d = Math.hypot(dx, dy);
     const step = spd * dt;
-    if (Math.abs(goalX - a.x) > 2) a.dir = goalX > a.x ? 1 : -1;
+    if (Math.abs(aimX - a.x) > 2) a.dir = aimX > a.x ? 1 : -1;
     const distGoal = Math.hypot(goalX - a.x, goalY - a.y);
     if (distGoal <= step || distGoal < 0.5) {
       a.x = goalX;
@@ -3271,11 +3569,10 @@
       return true;
     }
     if (d <= step || d < 0.5) {
-      // Reached a bypass waypoint only — keep walking toward the real goal next frame
       a.x = aimX;
       a.y = aimY;
-      if (!a.fly && !a.perch) {
-        const land = toLand(a.x, a.y, 8);
+      if (onFloor) {
+        const land = toLandFor(a, a.x, a.y);
         a.x = land.x;
         a.y = land.y;
       }
@@ -3284,8 +3581,8 @@
     }
     a.x += dx / d * step;
     a.y += dy / d * step;
-    if (!a.fly && !a.perch) {
-      const land = toLand(a.x, a.y, 8);
+    if (onFloor) {
+      const land = toLandFor(a, a.x, a.y);
       a.x = land.x;
       a.y = land.y;
     }
@@ -3377,6 +3674,17 @@
     a.age += dt;
     a.moving = false;
 
+    if (a.state !== 'perch' && !a.fly && !a.perch) {
+      const feet = (FEET_Y[a.kind] || 22) * (a.scale || 1);
+      const wet = inWater(a.x, a.y) || inWater(a.x, a.y + feet * 0.8)
+        || (a.x > w * 0.46 && a.y + feet * 0.8 > pondShoreTop());
+      if (wet && !(belowClearing(a.y) && a.x < w * 0.48)) {
+        const land = toLandFor(a, a.x, a.y);
+        a.x = land.x;
+        a.y = land.y;
+      }
+    }
+
     if (a.state === 'perch') {
       if (a.hop) {
         if (moveToward(a, a.hop.x, a.hop.y, a.hop.speed || 72, dt)) {
@@ -3447,7 +3755,7 @@
       if (a.activity === 'drink' && !a.atSpot) {
         if (moveToward(a, a.tx, a.ty, a.speed * 0.8, dt)) {
           a.atSpot = true;
-          a.dir = a.x < pond().x ? 1 : -1;
+          a.dir = a.x < pond().x ? 1 : -1; // face the off-screen pool centre
           a.actTimer = rand(6, 11);
         }
         return;
@@ -3474,6 +3782,11 @@
         c.x += shift;
         c.state = 'cross';
         c.tx = dir > 0 ? w + EDGE : -EDGE;
+        if (!c.fly && !c.perch) {
+          const land = toLandFor(c, c.x, c.y);
+          c.x = land.x;
+          c.y = land.y;
+        }
         c.ty = c.y;
       }
     }
@@ -3514,6 +3827,11 @@
       c.alpha = 1;
       c.age = 0;
       c.moving = false;
+      if (!c.fly && !c.perch) {
+        const land = toLandFor(c, c.x, c.y);
+        c.x = land.x;
+        c.y = land.y;
+      }
       if ((c.perform || c.settle) && !c.state) {
         c.homeX = c.x;
         c.homeY = c.y;
@@ -3829,7 +4147,8 @@
       const stay = gallery ? 40 : rand(18, 36);
       const occ = occupiedBranchKeys();
       const byTree = new Map();
-      for (const s of branchSeats) {
+      const pool = spec.kind === 'smallBird' ? branchSeats.concat(snagSeats) : branchSeats;
+      for (const s of pool) {
         if (occ.has(seatKey(s.treeIndex, s.seatIndex))) continue;
         if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, s);
       }
@@ -3849,6 +4168,7 @@
           ...spec,
           treeIndex: tree.treeIndex,
           seatIndex: tree.seatIndex,
+          onSnag: !!tree.snag,
           phase: rand(0, 7),
           scale: spec.scale * (i === 0 ? 1 : rand(0.9, 1.05)) * sc,
           alpha: 1,
@@ -3882,7 +4202,7 @@
 
     // Clearing spot; herbivores like to settle near animals that are already there (never in the pool)
     let homeX = monkeyZone ? zoneHomeX(monkeyZone) : rand(w * 0.22, w * 0.78);
-    let homeY = rand(h * 0.65, h * 0.77);
+    let homeY = rand(h * 0.62, h * 0.70);
     if (!monkeyZone && linger && !spec.predator) {
       const settled = creatures.filter(c => !c.fly && !c.predator && !c.binocularOnly && c.state === 'act');
       if (settled.length && Math.random() < 0.6) {
@@ -3892,7 +4212,7 @@
       }
     }
     {
-      const land = toLand(homeX, homeY, 14);
+      const land = toLand(homeX, homeY, 36);
       homeX = land.x;
       homeY = land.y;
     }
@@ -3938,7 +4258,7 @@
           a.homeX = clamp(a.homeX, band[0], band[1]);
         }
         {
-          const home = toLand(a.homeX, groundY(homeY + (i === 0 ? 0 : rand(-14, 16))), 14);
+          const home = toLandFor(a, a.homeX, groundY(homeY + (i === 0 ? 0 : rand(-10, 10))));
           a.homeX = home.x;
           a.homeY = home.y;
         }
@@ -3962,16 +4282,16 @@
         }
       } else {
         // Pass straight through the clearing, drifting a little nearer or deeper as it goes (around the pool)
-        const start = toLand(
+        const start = toLandFor(
+          a,
           inFrame ? clamp(rand(w * 0.18, w * 0.82), w * 0.1, w * 0.9) : startX,
-          groundY(homeY + (i === 0 ? 0 : rand(-14, 16))),
-          12
+          groundY(homeY + (i === 0 ? 0 : rand(-10, 10)))
         );
         a.x = inFrame ? start.x : startX;
         a.y = start.y;
         a.state = 'cross';
         a.tx = farX;
-        a.ty = toLand(farX, groundY(a.y + depthDrift), 12).y;
+        a.ty = toLandFor(a, farX, groundY(a.y + depthDrift)).y;
       }
       creatures.push(a);
     }
@@ -4096,9 +4416,15 @@
   // Paints the forest once. throughLens = the magnified view inside the binoculars, where small wildlife shows up.
   function drawScene(t, throughLens) {
     drawBackground(t, throughLens);
+    const show = a => !a.binocularOnly || throughLens || testMode;
     for (const a of creatures) {
-      // Small wildlife keeps moving even while it is too small to see without the binoculars
-      if (!a.binocularOnly || throughLens || testMode) drawAnimal(a, t);
+      // The snag is drawn in front of ground animals, then the bird is put back on the limb
+      if (a.onSnag || !show(a)) continue;
+      drawAnimal(a, t);
+    }
+    if (w > 0 && h > 0) drawSnagAbove(ctx, snagLayout());
+    for (const a of creatures) {
+      if (a.onSnag && show(a)) drawAnimal(a, t);
     }
     drawForegroundFoliage(t);
   }
@@ -4454,8 +4780,18 @@
   function captureFramedDataURL(pxOverride) {
     const s = viewfinderSize();
     const inset = 20;
-    const viewW = Math.max(1, s.w - inset * 2);
-    const viewH = Math.max(1, s.h - inset * 2);
+    let vx = aim.x - s.w / 2 + inset;
+    let vy = aim.y - s.h / 2 + inset;
+    let viewW = Math.max(1, s.w - inset * 2);
+    let viewH = Math.max(1, s.h - inset * 2);
+    const left = Math.max(0, vx);
+    const top = Math.max(0, vy);
+    const right = Math.min(w, vx + viewW);
+    const bottom = Math.min(h, vy + viewH);
+    vx = left;
+    vy = top;
+    viewW = Math.max(1, right - left);
+    viewH = Math.max(1, bottom - top);
     const longest = Math.max(viewW, viewH);
     const px = pxOverride != null ? pxOverride : Math.min(1600 / longest, Math.max(dpr * 2, 2));
     const outW = Math.max(1, Math.round(viewW * px));
@@ -4465,8 +4801,6 @@
     out.height = outH;
     const octx = out.getContext('2d');
     if (!octx) return null;
-    const vx = aim.x - s.w / 2 + inset;
-    const vy = aim.y - s.h / 2 + inset;
     const prev = paintCtx;
     paintCtx = octx;
     try {

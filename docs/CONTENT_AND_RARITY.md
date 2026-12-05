@@ -60,7 +60,7 @@ The small-wildlife settings (`BINOC_ZOOM`, `CAMERA_ZOOMS`, `SMALL_CAP`, lens siz
 
 ### Camera
 
-The Camera button raises a rectangular viewfinder. Everything outside that frame is black. Zoom steps are 1.4×, 1.8×, 2.2×, 2.6×, and 3.0×. The on-screen frame uses a still-camera overlay (brackets, AF reticle, battery, zoom, exposure scale). Binoculars-only wildlife is visible inside the frame. Capture while the camera is up downloads only the viewfinder, not the black surround or the HUD. Camera and binoculars cannot be up at the same time.
+The Camera button raises a rectangular viewfinder. Everything outside that frame is black. Zoom steps are 1.4×, 1.8×, 2.2×, 2.6×, and 3.0×. Aiming follows the mouse or a finger, and a higher zoom can still pan to the pool edges. The on-screen frame uses a still-camera overlay (brackets, AF reticle, battery, zoom, exposure scale). Binoculars-only wildlife is visible inside the frame. Capture while the camera is up downloads only the viewfinder, not the black surround or the HUD. Camera and binoculars cannot be up at the same time.
 
 ## Special wildlife events
 

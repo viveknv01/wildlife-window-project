@@ -1,4 +1,4 @@
-const CACHE = 'wildlife-window-v11';
+const CACHE = 'wildlife-window-v25';
 const FILES = [
   './',
   './index.html',

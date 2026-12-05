@@ -4,6 +4,19 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 05/12/2026
 
+- Let the zoomed camera frame reach the pool snag in the lower-right water.
+- Removed drink-water splash effects from the clearing.
+- Hid drifting light motes while binoculars or the camera are raised, including zoomed camera captures.
+- Moved the pool snag down into the lower-right water.
+- Thinned the pool snag to a few bare limbs and moved it left into the open water.
+- Shaped the pool tree into a bare branching snag standing in the right-hand water, with its reflection underneath.
+- Rebuilt the pool tree as a short broken stump with tapered bare limbs, drawn in front of animals so they pass behind it.
+- Added a leafless tree standing in the pool, with bare branches, a faint reflection, and slow wet rings.
+- Added small rocks in the water and a half-sunk log beside them. A perched thrush can sit on the bare branches.
+- Cleared tall plants from the lower-right pool and kept elephant herds on the grass above the water.
+- Kept animals strictly off the water, opened a grass strip above the pool, and moved drink splashes to the feet at the bank.
+- Made the pool shore more jagged, kept animals out of deep water, and added splashes when they wade the rim.
+- Turned the drink pool into the near shore of a large, uneven water body in the lower right, with slow caustic ripples and a breathing foam line.
 - Enlarged the clearing drink pool with a muddy bank, soft reflection, and swaying reeds, and kept all ground pathing on land around the water.
 - Added head-and-neck drink or graze poses for gaur, elephant, and tiger, and clearer babbler, pitta, and thrush silhouettes under optics.
 - Softened midground tree spacing with a rock shelf by the pool, and dampened immediate re-spawns of the same common species.
