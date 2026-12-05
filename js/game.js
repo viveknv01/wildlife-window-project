@@ -448,13 +448,67 @@
 
   let gaitAmp = 1;              // 1 while walking, 0 while standing still (scales leg swing)
   let wasEmpty = true, emptyFor = 0, gatherTier = 0;
+  // Soft anti-repeat: recently spawned Common species stay dampened for 1–2 spawn cycles
+  let recentCommons = [];       // [{ name, left }]
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const groundY = y => clamp(y, h * GROUND_TOP, h * GROUND_BOT);
   const speedScale = () => clamp(w / 850, 0.6, 1.15);
   const edgeOf = a => 52 * a.scale + 10;
   const inView = a => a.x > 0 && a.x < w && a.y < h + 10;
-  const pond = () => ({ x: w * 0.6, y: h * 0.735, rx: Math.max(30, w * 0.07), ry: Math.max(5, h * 0.015) });
+  // Drink pool (larger clearing landmark). Animals path on land outside this ellipse only.
+  const pond = () => ({ x: w * 0.58, y: h * 0.718, rx: Math.max(52, w * 0.125), ry: Math.max(16, h * 0.042) });
+  const inWater = (x, y, margin = 0) => {
+    const p = pond();
+    const rx = p.rx + margin, ry = p.ry + margin;
+    if (rx <= 0 || ry <= 0) return false;
+    const dx = (x - p.x) / rx, dy = (y - p.y) / ry;
+    return dx * dx + dy * dy < 1;
+  };
+  // Push a ground point onto the bank so feet never stand in the water
+  const toLand = (x, y, margin = 8) => {
+    const p = pond();
+    const rx = p.rx + margin, ry = p.ry + margin;
+    const dx = x - p.x, dy = y - p.y;
+    const nx = dx / Math.max(1e-6, rx), ny = dy / Math.max(1e-6, ry);
+    const d2 = nx * nx + ny * ny;
+    if (d2 >= 1) return { x, y: groundY(y) };
+    let ux = nx, uy = ny;
+    if (d2 < 1e-8) { ux = 0; uy = 1; }
+    else {
+      const inv = 1 / Math.sqrt(d2);
+      ux *= inv; uy *= inv;
+    }
+    // Slightly past the rim so float error never leaves feet inside the water ellipse
+    const out = 1.03;
+    return { x: p.x + ux * rx * out, y: groundY(p.y + uy * ry * out) };
+  };
+  // True when the straight segment from A to B crosses the water (for around-the-pool routing)
+  const pathHitsWater = (x0, y0, x1, y1, margin = 6) => {
+    for (let i = 1; i <= 8; i++) {
+      const u = i / 8;
+      if (inWater(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, margin)) return true;
+    }
+    return false;
+  };
+  // Detour waypoint on the near or far bank so crossers go around the pool, not through it
+  const aroundPond = (x, y, tx, ty, margin = 10) => {
+    const p = pond();
+    const preferNear = ((y + ty) * 0.5) >= p.y;
+    const bypassY = preferNear
+      ? groundY(p.y + p.ry + margin + 6)
+      : groundY(p.y - p.ry - margin - 4);
+    return toLand(clamp((x + tx) * 0.5, p.x - p.rx, p.x + p.rx), bypassY, margin);
+  };
+  // Bank approach for drink: lateral shore with a slight near-side bias, never inside the water
+  const drinkBank = (a) => {
+    const p = pond();
+    const side = a.x < p.x ? -1 : 1;
+    const pad = 12 + 20 * (a.scale || 1);
+    const rawX = p.x + side * (p.rx + pad + rand(0, 14));
+    const rawY = p.y + p.ry * 0.55 + rand(-6, 12);
+    return toLand(rawX, rawY, pad);
+  };
   // Prey run from predators; birds (including peafowl) and tuskers hold their ground
   const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && !(c.kind === 'elephant' && c.tusks);
 
@@ -752,13 +806,14 @@
     g.lineTo(0, h);
     g.fill();
 
-    // Midground trees standing at the back of the clearing
+    // Midground trees at the back of the clearing — uneven gaps so the treeline is not a grid
     const trees = [];
+    const treeFracs = [0.04, 0.19, 0.36, 0.55, 0.74, 0.93];
     for (let i = 0; i < 6; i++) {
       trees.push({
-        x: w * (0.07 + i * 0.172) + (hash(i + 90) - 0.5) * w * 0.06,
+        x: w * treeFracs[i] + (hash(i + 90) - 0.5) * w * 0.028,
         wd: Math.max(6, h * (0.02 + hash(i + 100) * 0.016)),
-        top: h * (0.2 + hash(i + 110) * 0.07)
+        top: h * (0.18 + hash(i + 110) * 0.09)
       });
     }
     perchTrees = trees.map((tr, i) => {
@@ -862,33 +917,74 @@
       g.fill();
     });
 
-    // Small forest pool where animals come to drink: muddy bank, shaded far side, bright near side
+    // Secondary clearing landmark: a low rock shelf just west of the drink pool
+    {
+      const p0 = pond();
+      const bx = p0.x - p0.rx * 1.35, by = p0.y + p0.ry * 0.35;
+      [[0, 0, 1.15], [0.55, 0.12, 0.72], [-0.4, 0.18, 0.55]].forEach(([ox, oy, s], i) => {
+        const rx = h * 0.028 * s, x = bx + ox * h * 0.04, y = by + oy * h * 0.02;
+        g.fillStyle = i ? '#5e6554' : '#4e5548';
+        g.beginPath();
+        g.ellipse(x, y, rx, rx * 0.48, -0.12 + i * 0.08, Math.PI * 0.95, TAU + 0.1);
+        g.fill();
+        g.fillStyle = 'rgba(140,148,120,0.45)';
+        g.beginPath();
+        g.ellipse(x + rx * 0.15, y - rx * 0.18, rx * 0.45, rx * 0.22, -0.2, Math.PI, TAU);
+        g.fill();
+      });
+    }
+
+    // Forest drink pool: wide muddy bank, depth banding, soft sky reflection (reeds sway live)
     const p = pond();
-    g.fillStyle = '#4d4b36';
+    g.fillStyle = '#5a5238';
     g.beginPath();
-    g.ellipse(p.x, p.y + 1.5, p.rx + 7, p.ry + 4, 0, 0, TAU);
+    g.ellipse(p.x, p.y + 2, p.rx + 14, p.ry + 9, 0, 0, TAU);
     g.fill();
-    g.fillStyle = '#2f4a37';
+    g.fillStyle = '#3d4630';
     g.beginPath();
-    g.ellipse(p.x, p.y + 1, p.rx + 3, p.ry + 2, 0, 0, TAU);
+    g.ellipse(p.x + 2, p.y + 1.5, p.rx + 8, p.ry + 5, 0, 0, TAU);
+    g.fill();
+    // Damp dark soil ring between bank and water
+    g.fillStyle = '#2a382c';
+    g.beginPath();
+    g.ellipse(p.x, p.y + 0.5, p.rx + 3.5, p.ry + 2.2, 0, 0, TAU);
     g.fill();
     const water = g.createLinearGradient(0, p.y - p.ry, 0, p.y + p.ry);
-    water.addColorStop(0, '#5f8580');
-    water.addColorStop(0.5, '#93b8b0');
-    water.addColorStop(1, '#c4d9cc');
+    water.addColorStop(0, '#3a5a55');
+    water.addColorStop(0.35, '#5f8a82');
+    water.addColorStop(0.7, '#8fb5aa');
+    water.addColorStop(1, '#c5ddd0');
     g.fillStyle = water;
     g.beginPath();
     g.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
     g.fill();
-
-    // Reeds on the bank
-    g.strokeStyle = '#5c7a45';
-    g.lineWidth = 1.2;
+    // Soft reflection of the far canopy / sky
+    g.save();
     g.beginPath();
-    for (let k = 0; k < 9; k++) {
-      const rx0 = p.x - p.rx - 3 + k * 2.2;
-      g.moveTo(rx0, p.y + 3);
-      g.quadraticCurveTo(rx0 - 1, p.y - 6 - hash(k) * 8, rx0 + (hash(k + 5) - 0.5) * 6, p.y - 10 - hash(k) * 10);
+    g.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
+    g.clip();
+    const refl = g.createLinearGradient(0, p.y - p.ry, 0, p.y);
+    refl.addColorStop(0, 'rgba(167,195,179,0.35)');
+    refl.addColorStop(0.55, 'rgba(110,140,120,0.18)');
+    refl.addColorStop(1, 'rgba(80,110,95,0)');
+    g.fillStyle = refl;
+    g.fillRect(p.x - p.rx, p.y - p.ry, p.rx * 2, p.ry);
+    g.fillStyle = 'rgba(60,90,75,0.2)';
+    for (let k = 0; k < 5; k++) {
+      const cx = p.x + (hash(k + 910) - 0.5) * p.rx * 1.5;
+      g.beginPath();
+      g.ellipse(cx, p.y - p.ry * (0.15 + hash(k + 920) * 0.35), p.rx * (0.12 + hash(k + 930) * 0.1), p.ry * 0.22, 0, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+    // Still reed bases on the far bank (tips sway every frame in drawBackground)
+    g.strokeStyle = '#4a6338';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    for (let k = 0; k < 14; k++) {
+      const rx0 = p.x - p.rx * 0.95 + k * (p.rx * 1.9 / 13);
+      g.moveTo(rx0, p.y - p.ry * 0.15);
+      g.lineTo(rx0 + (hash(k + 5) - 0.5) * 2, p.y - p.ry * 0.55 - hash(k) * 6);
     }
     g.stroke();
   }
@@ -910,19 +1006,37 @@
     if (!throughLens && bgCache && bgCache.width > 0 && bgCache.height > 0) ctx.drawImage(bgCache, 0, 0, w, h);
     else paintBackdrop(ctx);
 
-    // Light moving on the pool
+    // Light moving on the pool, plus soft reed sway along the far bank
     const p = pond();
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
     ctx.clip();
-    ctx.fillStyle = 'rgba(236,244,232,0.5)';
-    for (let k = 0; k < 3; k++) {
+    ctx.fillStyle = 'rgba(236,244,232,0.45)';
+    for (let k = 0; k < 4; k++) {
       ctx.beginPath();
-      ctx.ellipse(p.x + Math.sin(t * 0.5 + k * 2.1) * p.rx * 0.5, p.y + (k - 1) * p.ry * 0.45, p.rx * (0.28 - k * 0.05), p.ry * 0.12, 0, 0, TAU);
+      ctx.ellipse(
+        p.x + Math.sin(t * 0.45 + k * 1.7) * p.rx * 0.55,
+        p.y + (k - 1.4) * p.ry * 0.32,
+        p.rx * (0.3 - k * 0.04),
+        p.ry * 0.11,
+        0, 0, TAU
+      );
       ctx.fill();
     }
     ctx.restore();
+    ctx.strokeStyle = '#6a8752';
+    ctx.lineWidth = 1.15;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const rx0 = p.x - p.rx * 0.98 + k * (p.rx * 1.96 / 15);
+      const sway = Math.sin(t * 1.1 + k * 0.55) * 3.5 + Math.sin(t * 0.4 + k) * 1.5;
+      const tipY = p.y - p.ry * 0.7 - hash(k + 40) * h * 0.028;
+      ctx.moveTo(rx0, p.y - p.ry * 0.05);
+      ctx.quadraticCurveTo(rx0 + sway * 0.35, tipY + 6, rx0 + sway, tipY);
+    }
+    ctx.stroke();
 
     // Sunlight shafts slanting down from the right, fading toward the ground
     for (let i = 0; i < 5; i++) {
@@ -1407,51 +1521,59 @@
     if (isBull) {
       ctx.fillStyle = '#1b1512';
       ctx.beginPath();
-      ctx.ellipse(21, 8, 9, 6, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(21, 8 + (a.headDrop ? 4 : 0), 9, 6, 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Head
+    // Head & neck drop for graze/drink (same idea as deer — not a whole-body lean)
+    const graze = (a.headDrop || 0) * 0.55 + Math.sin(t * 1.6 + a.phase) * 2.2;
     ctx.fillStyle = a.color;
     ctx.beginPath();
-    ctx.ellipse(28, -5, 11, 8.5, 0.25, 0, Math.PI * 2);
+    ctx.moveTo(16, -2);
+    ctx.lineTo(24, -10 + graze * 0.55);
+    ctx.lineTo(30, -4 + graze);
+    ctx.lineTo(22, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(28, -5 + graze, 11, 8.5, 0.25 + (a.headDrop ? 0.35 : 0), 0, Math.PI * 2);
     ctx.fill();
 
     // Pale forehead boss
     ctx.fillStyle = '#cfc2a6';
     ctx.beginPath();
-    ctx.ellipse(29, -11, 5, 3.2, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(29, -11 + graze, 5, 3.2, -0.2, 0, Math.PI * 2);
     ctx.fill();
 
     // Curved pale horns with black tips
     ctx.strokeStyle = '#dfd3b8';
     ctx.lineWidth = isBull ? 4 : 3;
     ctx.beginPath();
-    ctx.moveTo(27, -12);
-    ctx.quadraticCurveTo(20, -25, 29, -27);
+    ctx.moveTo(27, -12 + graze);
+    ctx.quadraticCurveTo(20, -25 + graze, 29, -27 + graze);
     ctx.stroke();
 
     ctx.strokeStyle = '#181412';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(27, -25);
-    ctx.lineTo(31, -28);
+    ctx.moveTo(27, -25 + graze);
+    ctx.lineTo(31, -28 + graze);
     ctx.stroke();
 
     // Ear, pale muzzle, and eye
     ctx.fillStyle = shadeHex(a.color, 0.14);
     ctx.beginPath();
-    ctx.ellipse(20.5, -7.5, 5, 2.5, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(20.5, -7.5 + graze * 0.7, 5, 2.5, 0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#8f8676';
     ctx.beginPath();
-    ctx.ellipse(36.5, -1.5, 2.8, 3.3, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(36.5, -1.5 + graze, 2.8, 3.3, 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#14100e';
     ctx.beginPath();
-    ctx.arc(31, -6, 1.4, 0, Math.PI * 2);
+    ctx.arc(31, -6 + graze, 1.4, 0, Math.PI * 2);
     ctx.fill();
-    glint(31.4, -6.4, 0.45);
+    glint(31.4, -6.4 + graze, 0.45);
   }
 
   function drawPeacock(a, t) {
@@ -1641,10 +1763,11 @@
     ctx.quadraticCurveTo(-41, 8, -38, 19);
     ctx.stroke();
 
-    // Twin-domed Asian elephant head
-    const headTilt = fighting ? -0.18 : 0;
+    // Twin-domed Asian elephant head — dips for drink/graze instead of a body lean
+    const drinking = !!a.headDrop;
+    const headTilt = fighting ? -0.18 : drinking ? 0.42 + Math.sin(t * 1.4 + a.phase) * 0.03 : 0;
     ctx.save();
-    ctx.translate(27, -11);
+    ctx.translate(27, drinking ? -4 : -11);
     ctx.rotate(headTilt);
 
     ctx.fillStyle = coat(a.color, -20, 16, 0.18);
@@ -1669,8 +1792,10 @@
     ctx.quadraticCurveTo(-14, -2, -9, 10);
     ctx.stroke();
 
-    // Trunk
-    const trunkWave = fighting ? -12 + Math.sin(t * 7 + a.phase) * 5 : Math.sin(t * 2.2 + a.phase) * 4;
+    // Trunk — hangs toward the water/ground when drinking or grazing
+    const trunkWave = fighting ? -12 + Math.sin(t * 7 + a.phase) * 5
+      : drinking ? Math.sin(t * 2.4 + a.phase) * 2.5
+      : Math.sin(t * 2.2 + a.phase) * 4;
     ctx.strokeStyle = a.color;
     ctx.lineWidth = 8.5;
     ctx.lineCap = 'round';
@@ -1678,6 +1803,8 @@
     ctx.moveTo(11, 2);
     if (fighting) {
       ctx.quadraticCurveTo(24, -4, 20, 18 + trunkWave * 0.4);
+    } else if (drinking) {
+      ctx.quadraticCurveTo(26, 14, 18 + trunkWave * 0.3, 38);
     } else {
       ctx.quadraticCurveTo(21, 16, 13 + trunkWave, 31);
     }
@@ -1846,10 +1973,12 @@
     ctx.moveTo(15, 9); ctx.lineTo(20, 10.5);
     ctx.stroke();
 
-    // Powerful neck & sculpted feline head (not a round house-cat circle)
-    const headBob = Math.sin(t * 5.8 + a.phase) * 0.9;
+    // Powerful neck & sculpted feline head — lowers for drink instead of a body lean
+    const headBob = Math.sin(t * 5.8 + a.phase) * (a.headDrop ? 0.4 : 0.9);
+    const drinkDip = a.headDrop ? 12 + Math.sin(t * 1.5 + a.phase) * 1.2 : 0;
     ctx.save();
-    ctx.translate(27, -8 + headBob);
+    ctx.translate(27, -8 + headBob + drinkDip);
+    if (a.headDrop) ctx.rotate(0.55);
 
     // Rounded black ears with white tiger ear-spots
     ctx.fillStyle = '#18120f';
@@ -2554,45 +2683,59 @@
 
   function drawSmallBird(a, t) {
     // Jungle babbler, large grey babbler, Indian pitta, hooded pitta, or orange-headed thrush
+    // Under optics these must read as different silhouettes (stance, crest, bill), not recolors
     const pitta = a.sub === 'pitta';
     const hooded = a.sub === 'hoodedPitta';
     const greyBabbler = a.sub === 'greyBabbler';
     const thrush = a.sub === 'orangeThrush';
+    const babbler = !pitta && !hooded && !thrush; // jungle or large grey babbler
     const shortTail = pitta || hooded;
     const hop = a.moving ? Math.abs(Math.sin(t * 9 + a.phase)) * 2.6 : 0;
     const peck = a.headDrop ? (Math.sin(t * 6 + a.phase) > 0 ? 3 : 0.8) : 0;
     const flick = Math.sin(t * 4 + a.phase) * 0.8;
     const body = a.color;
+    // Stance: babblers upright, pittas squat/hunched, thrush intermediate and alert
+    const stanceY = pitta || hooded ? 1.2 : thrush ? 0.2 : -0.8;
+    const bodyRot = pitta || hooded ? 0.28 : thrush ? -0.05 : -0.18;
     if (a.perch) drawPerchBranch();
-    else drawShadow(6, 1.4, 6.5);
-    ctx.translate(0, -hop);
+    else drawShadow(babbler ? 7 : 6, 1.4, babbler ? 7.2 : 6.5);
+    ctx.translate(0, -hop + stanceY);
+    ctx.rotate(bodyRot);
 
-    // Thin legs and toes
-    ctx.strokeStyle = shortTail ? '#c9a08e' : '#b9a36a';
-    ctx.lineWidth = 0.8;
+    // Legs: longer on upright babblers, short on squat pittas
+    const legLen = pitta || hooded ? 4.6 : thrush ? 5.8 : 7.2;
+    ctx.strokeStyle = shortTail ? '#c9a08e' : thrush ? '#a88858' : '#b9a36a';
+    ctx.lineWidth = babbler ? 1.0 : 0.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-0.8, 3); ctx.lineTo(-1.2, 6.4); ctx.lineTo(0.4, 6.4);
-    ctx.moveTo(1.2, 3); ctx.lineTo(1.4, 6.4); ctx.lineTo(3, 6.4);
+    ctx.moveTo(-0.8, 3); ctx.lineTo(-1.4, 3 + legLen); ctx.lineTo(0.6, 3 + legLen);
+    ctx.moveTo(1.2, 3); ctx.lineTo(1.6, 3 + legLen); ctx.lineTo(3.2, 3 + legLen);
     ctx.stroke();
 
-    // Tail: long and loose on babblers, a short stub on pittas
+    // Tail: long loose on babblers, short stub on pittas, medium fan on thrush
     ctx.fillStyle = pitta ? '#2c5f8a' : hooded ? '#1f5a32' : greyBabbler ? '#6e7378' : thrush ? '#5c4a32' : '#6b6054';
     ctx.beginPath();
     ctx.moveTo(-4, -0.8);
-    ctx.lineTo(shortTail ? -7.5 : -11.5, (shortTail ? 1.4 : 2) + flick);
-    ctx.lineTo(-4, 2.2);
+    if (thrush) {
+      ctx.lineTo(-9.2, 1.2 + flick * 0.6);
+      ctx.lineTo(-4, 2.4);
+    } else {
+      ctx.lineTo(shortTail ? -7.5 : -12.2, (shortTail ? 1.4 : 2.2) + flick);
+      ctx.lineTo(-4, 2.2);
+    }
     ctx.closePath();
     ctx.fill();
 
     // Body, underparts, and folded wing
+    const bodyRx = babbler ? 5.2 : thrush ? 5.4 : 5.8;
+    const bodyRy = babbler ? 4.6 : thrush ? 3.9 : 3.6;
     ctx.fillStyle = coat(body, -4.5, 4.5);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 5.6, 4, -0.2, 0, TAU);
+    ctx.ellipse(0, 0, bodyRx, bodyRy, babbler ? -0.35 : -0.15, 0, TAU);
     ctx.fill();
     ctx.fillStyle = pitta ? '#e0b673' : hooded ? '#d7c48a' : greyBabbler ? '#d5d8dc' : thrush ? '#e8c07a' : '#b7a78d';
     ctx.beginPath();
-    ctx.ellipse(0.8, 1.5, 4.3, 2.3, -0.15, 0, Math.PI);
+    ctx.ellipse(0.8, babbler ? 1.8 : 1.5, 4.3, babbler ? 2.6 : 2.3, -0.15, 0, Math.PI);
     ctx.fill();
     ctx.fillStyle = pitta ? '#3f7a45' : hooded ? '#24723c' : greyBabbler ? '#9aa0a6' : thrush ? '#6e7a45' : '#73685a';
     ctx.beginPath();
@@ -2609,21 +2752,52 @@
       ctx.fill();
     }
 
-    // Head, dipping to peck while feeding
+    // Head: crest on babblers, rounder on pittas, sleek on thrush; bill shape differs
     ctx.save();
-    ctx.translate(4.6, -3 + peck);
-    ctx.rotate(peck * 0.12);
+    ctx.translate(4.6, (babbler ? -4.2 : thrush ? -3.4 : -2.6) + peck);
+    ctx.rotate(peck * 0.12 + (babbler ? -0.12 : thrush ? -0.05 : 0.08));
     ctx.fillStyle = pitta ? '#b58a4d' : hooded ? '#1a1c1e' : greyBabbler ? '#7e848a' : thrush ? '#d4783a' : '#93877a';
     ctx.beginPath();
-    ctx.arc(0, 0, 2.9, 0, TAU);
+    if (babbler) ctx.ellipse(0, 0, 2.7, 3.2, -0.15, 0, TAU);
+    else if (thrush) ctx.ellipse(0, 0, 2.8, 2.7, -0.1, 0, TAU);
+    else ctx.arc(0, 0, 2.9, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = shortTail ? '#2a2420' : '#d9c36a';
-    ctx.beginPath();
-    ctx.moveTo(2.4, -0.8);
-    ctx.lineTo(6, 0.2);
-    ctx.lineTo(2.4, 1);
-    ctx.closePath();
-    ctx.fill();
+    // Soft crest tuft on babblers (readable under optics)
+    if (babbler) {
+      ctx.fillStyle = greyBabbler ? '#6a7076' : '#7a6f62';
+      ctx.beginPath();
+      ctx.moveTo(-1.2, -2.6);
+      ctx.quadraticCurveTo(-0.2, -5.4, 1.6, -3.8);
+      ctx.quadraticCurveTo(0.4, -3.2, -1.0, -2.2);
+      ctx.fill();
+    }
+    // Bill: stout pale on babblers, dark triangular on pittas, longer pointed on thrush
+    if (thrush) {
+      ctx.fillStyle = '#2a2218';
+      ctx.beginPath();
+      ctx.moveTo(2.2, -0.6);
+      ctx.lineTo(7.4, 0.15);
+      ctx.lineTo(2.2, 0.85);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shortTail) {
+      ctx.fillStyle = '#2a2420';
+      ctx.beginPath();
+      ctx.moveTo(2.4, -0.9);
+      ctx.lineTo(5.6, 0.15);
+      ctx.lineTo(2.4, 1.05);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#d9c36a';
+      ctx.beginPath();
+      ctx.moveTo(2.2, -0.95);
+      ctx.lineTo(5.4, -0.15);
+      ctx.lineTo(5.4, 0.55);
+      ctx.lineTo(2.2, 1.05);
+      ctx.closePath();
+      ctx.fill();
+    }
     if (pitta) {
       ctx.fillStyle = '#f3ead4';
       ctx.beginPath();
@@ -3040,8 +3214,8 @@
       ctx.rect(-95, -95, 190, 95 + feet + 1);
       ctx.clip();
       ctx.translate(0, feet * 0.45);
-    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant' && a.kind !== 'monkey') {
-      // Lean forward so the head reaches the ground (deer lower their neck instead)
+    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant' && a.kind !== 'monkey' && a.kind !== 'gaur' && a.kind !== 'tiger') {
+      // Lean forward so the head reaches the ground (deer/gaur/elephant/tiger lower head/neck instead)
       ctx.rotate((a.kind === 'peacock' ? 0.24 : 0.13) + Math.sin(t * 1.5 + a.phase) * 0.02);
     }
 
@@ -3069,12 +3243,52 @@
   // ---- Creature lifecycle: enter -> act (linger) or cross (pass through) -> exit; flee when a predator appears ----
 
   function moveToward(a, tx, ty, spd, dt) {
-    const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    // Ground animals never walk on the drink pool — route around the water ellipse
+    let goalX = tx, goalY = ty;
+    let aimX = tx, aimY = ty;
+    if (!a.fly && !a.perch) {
+      const dest = toLand(tx, ty, 8);
+      goalX = dest.x;
+      goalY = dest.y;
+      aimX = goalX;
+      aimY = goalY;
+      if (pathHitsWater(a.x, a.y, goalX, goalY, 6)) {
+        const via = aroundPond(a.x, a.y, goalX, goalY, 10);
+        // Aim at the bypass until the straight path to the goal is clear of water
+        if (Math.hypot(via.x - a.x, via.y - a.y) > 4) {
+          aimX = via.x;
+          aimY = via.y;
+        }
+      }
+    }
+    const dx = aimX - a.x, dy = aimY - a.y, d = Math.hypot(dx, dy);
     const step = spd * dt;
-    if (Math.abs(dx) > 2) a.dir = dx > 0 ? 1 : -1;
-    if (d <= step || d < 0.5) { a.x = tx; a.y = ty; return true; }
+    if (Math.abs(goalX - a.x) > 2) a.dir = goalX > a.x ? 1 : -1;
+    const distGoal = Math.hypot(goalX - a.x, goalY - a.y);
+    if (distGoal <= step || distGoal < 0.5) {
+      a.x = goalX;
+      a.y = goalY;
+      return true;
+    }
+    if (d <= step || d < 0.5) {
+      // Reached a bypass waypoint only — keep walking toward the real goal next frame
+      a.x = aimX;
+      a.y = aimY;
+      if (!a.fly && !a.perch) {
+        const land = toLand(a.x, a.y, 8);
+        a.x = land.x;
+        a.y = land.y;
+      }
+      a.moving = true;
+      return false;
+    }
     a.x += dx / d * step;
     a.y += dy / d * step;
+    if (!a.fly && !a.perch) {
+      const land = toLand(a.x, a.y, 8);
+      a.x = land.x;
+      a.y = land.y;
+    }
     a.moving = true;
     return false;
   }
@@ -3107,10 +3321,9 @@
       }
       a.ty = groundY(a.homeY + rand(-14, 14));
     } else if (act === 'drink') {
-      const p = pond();
-      const side = a.x < p.x ? -1 : 1;
-      a.tx = p.x + side * (p.rx + 24 * a.scale + rand(-4, 10));
-      a.ty = groundY(p.y + rand(-5, 8));
+      const bank = drinkBank(a);
+      a.tx = bank.x;
+      a.ty = bank.y;
     }
   }
 
@@ -3667,7 +3880,7 @@
     const exitRoll = Math.random();
     const exitSide = exitRoll < 0.4 ? -1 : exitRoll < 0.8 ? 1 : 2;          // 2 = leave downward into the vegetation
 
-    // Clearing spot; herbivores like to settle near animals that are already there
+    // Clearing spot; herbivores like to settle near animals that are already there (never in the pool)
     let homeX = monkeyZone ? zoneHomeX(monkeyZone) : rand(w * 0.22, w * 0.78);
     let homeY = rand(h * 0.65, h * 0.77);
     if (!monkeyZone && linger && !spec.predator) {
@@ -3677,6 +3890,11 @@
         homeX = clamp(o.x + (Math.random() < 0.5 ? -1 : 1) * rand(70, 140), w * 0.12, w * 0.88);
         homeY = groundY(o.y + rand(-18, 18));
       }
+    }
+    {
+      const land = toLand(homeX, homeY, 14);
+      homeX = land.x;
+      homeY = land.y;
     }
 
     const speed = (fly ? rand(30, 42) : spec.predator ? rand(14, 19) : rand(16, 23)) * ss * (spec.speedMul || 1);
@@ -3719,7 +3937,11 @@
             : [w * 0.38, w * 0.62];
           a.homeX = clamp(a.homeX, band[0], band[1]);
         }
-        a.homeY = groundY(homeY + (i === 0 ? 0 : rand(-14, 16)));
+        {
+          const home = toLand(a.homeX, groundY(homeY + (i === 0 ? 0 : rand(-14, 16))), 14);
+          a.homeX = home.x;
+          a.homeY = home.y;
+        }
         a.tx = a.homeX;
         a.ty = a.homeY;
         a.exitSide = exitSide;
@@ -3739,12 +3961,17 @@
           a.state = 'enter';
         }
       } else {
-        // Pass straight through the clearing, drifting a little nearer or deeper as it goes
-        a.y = groundY(homeY + (i === 0 ? 0 : rand(-14, 16)));
+        // Pass straight through the clearing, drifting a little nearer or deeper as it goes (around the pool)
+        const start = toLand(
+          inFrame ? clamp(rand(w * 0.18, w * 0.82), w * 0.1, w * 0.9) : startX,
+          groundY(homeY + (i === 0 ? 0 : rand(-14, 16))),
+          12
+        );
+        a.x = inFrame ? start.x : startX;
+        a.y = start.y;
         a.state = 'cross';
         a.tx = farX;
-        a.ty = groundY(a.y + depthDrift);
-        a.x = inFrame ? clamp(rand(w * 0.18, w * 0.82), w * 0.1, w * 0.9) : startX;
+        a.ty = toLand(farX, groundY(a.y + depthDrift), 12).y;
       }
       creatures.push(a);
     }
@@ -3808,7 +4035,16 @@
       return;
     }
 
-    const spec = mainAnimals.length ? pickWeighted(mainAnimals) : null;
+    // Tick anti-repeat dampeners once per spawn attempt that actually rolls a species
+    recentCommons = recentCommons.map(r => ({ name: r.name, left: r.left - 1 })).filter(r => r.left > 0);
+    const dampened = new Set(recentCommons.map(r => r.name));
+    const weighted = mainAnimals.map(item => {
+      if (item.rarity === 'Common' && dampened.has(item.name)) {
+        return { ...item, weight: item.weight * 0.12 };
+      }
+      return item;
+    });
+    const spec = weighted.length ? pickWeighted(weighted) : null;
     if (!spec) return;
     // No newcomers wander in on top of a hunting predator
     if (predatorHere && isPrey(spec)) return;
@@ -3818,7 +4054,14 @@
     const n = ground.length;
     const accept = n === 0 ? 1 : spec.fly ? 0.5 : spec.predator ? 0.4
       : n < 9 ? 0.14 : n < 16 ? 0.06 : n < 30 ? 0.03 : 0.015;
-    if (Math.random() < accept) spawnAnimal(spec);
+    if (Math.random() < accept) {
+      spawnAnimal(spec);
+      if (spec.rarity === 'Common') {
+        // left 2–3 so the next 1–2 spawn rolls still see this name as dampened (tick runs at the start of each roll)
+        recentCommons = recentCommons.filter(r => r.name !== spec.name);
+        recentCommons.push({ name: spec.name, left: Math.random() < 0.5 ? 2 : 3 });
+      }
+    }
   }
 
   function showGalleryItem() {

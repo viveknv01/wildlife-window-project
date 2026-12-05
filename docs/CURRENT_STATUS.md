@@ -1,11 +1,12 @@
 # Current Status
 
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
 ## Implemented
 
 - Static responsive page
-- Canvas-based illustrated forest with depth layering (hazy ridges, far canopy, midground trees with bark and rooted trunks, treeline bushes, sunlit floor with leaf litter, grass and stones, a pool with reeds, and foreground shrubs, ferns, and broad leaves that partially occlude animals)
+- Canvas-based illustrated forest with depth layering (hazy ridges, far canopy, uneven midground trees with bark and rooted trunks, treeline bushes, sunlit floor with leaf litter, grass and stones, a larger drink pool with muddy bank, soft reflection, and swaying reeds, a rock shelf beside the pool, and foreground shrubs, ferns, and broad leaves that partially occlude animals)
+- Ground animals path on land only: drink approaches the bank, and walkers route around the water ellipse (no walk-through-water)
 - The still parts of the forest are painted once per resize into an off-screen canvas; moving parts (pool shimmer, light shafts, motes, foliage sway) are drawn every frame
 - One window view
 - Morning/daytime status label
@@ -13,7 +14,8 @@ Last updated: 2026-11-30
 - 8 species are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, and a perched Orange-headed thrush. A monkey that chose a branch on that visit is also optics-only, with a leaf rustle you can see without the lens
 - Natural small-herd spawning for Spotted deer, Sambar deer, Indian Gaur, and monkey troops, plus a rare solitary Gaur bull
 - 14 special wildlife events (Common, Rare, Very rare, Ultra Rare, and Legendary), including monkeys at play, canopy leaps, a relaxed mixed clearing, that clearing startled by a predator, a peacock with peahens, a hornbill pair, dancing peacock, 10+ elephant herds, sloth bear with cub, ibis flocks, sparring tuskers, dual leopards, and Wild Dog Pack Hunting
-- Natural behaviour: animals walk in and out of the scene (no fades); most linger to graze, drink at a small pool, sit, rest, or stand, and some simply pass through
+- Natural behaviour: animals walk in and out of the scene (no fades); most linger to graze, drink at the pool bank, sit, rest, or stand, and some simply pass through
+- Common-species spawn dampening: the same common animal is less likely to reappear for the next one or two spawn cycles
 - Predator reactions: prey run when a tiger, leopard, black leopard, or wild dog appears; birds, peafowl, tuskers, and branch monkeys stay. Ground monkeys flee
 - Sighting names wait until the animal is fully in the window (or fully in the lens for optics-only animals), so a walk-in from the edge is not named while it is still off-screen
 - Several species can share the clearing; gathering labels use species count (5+ Rare, 8+ Very rare) and animal headcount (9+ Rare, 16+ Very rare, 30+ Legendary), taking the higher tier; binoculars-only wildlife is excluded; predator flee and events are unchanged
@@ -35,7 +37,8 @@ Last updated: 2026-11-30
 - No actual simulated weather or time-of-day lighting transition; the clock label is a lightweight display.
 - No persistent collection, player history, or records (by design). Two UI preferences may be stored locally: curtains already raised, and sharper camera captures.
 - Rarity weights and behaviour settings are configured in `js/game.js`.
-- Sitting and grazing poses are simple (the body lowers or leans); only deer lower their neck. No species-specific eating animation yet.
+- Sitting poses are still a simple tuck; deer, gaur, elephant, and tiger lower the head or neck for graze/drink, while other species still lean. No full species-specific chewing animation yet.
+- Small optics birds (babblers, pittas, thrush) use distinct stance, crest, and bill shapes under magnification.
 - Behaviour was checked with a headless simulation and in a desktop browser at narrow width; not yet tested on real phones. Binocular aiming by touch was checked with simulated touch events only.
 - Through the binoculars the whole scene is drawn twice per frame (dimmed window plus magnified lens); frame rate on lower-end phones has not been measured.
 - The downloaded capture is the rendered scene canvas. With the camera raised the framed patch is redrawn without the HUD. If “Sharper camera captures” is on, that patch is redrawn up to about 1600px on the long side; if that fails, the normal-density crop is used. Binocular captures stay a crop of the lens.

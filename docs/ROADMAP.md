@@ -38,6 +38,11 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
   - Species and event names wait until the animal is fully in view
   - Come-down-to-drink-then-climb is later, not in this version
 - [x] Richer procedural forest and animal art (shading, texture, detail)
+- [x] Larger drink pool as a readable place (bank, reflection, reed sway); land-only pathing around water
+- [x] Species head/neck drop for gaur, elephant, and tiger drink/graze (deer already had this)
+- [x] Distinct babbler / pitta / thrush optics silhouettes (crest, stance, bill)
+- [x] Uneven midground tree spacing and a secondary rock-shelf landmark by the pool
+- [x] Soft anti-repeat dampening for common species across one or two spawn cycles
 - [ ] Improve performance on lower-end phones
 
 ## Stage 3 — Environment variation

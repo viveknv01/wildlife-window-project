@@ -2,6 +2,12 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 05/12/2026
+
+- Enlarged the clearing drink pool with a muddy bank, soft reflection, and swaying reeds, and kept all ground pathing on land around the water.
+- Added head-and-neck drink or graze poses for gaur, elephant, and tiger, and clearer babbler, pitta, and thrush silhouettes under optics.
+- Softened midground tree spacing with a rock shelf by the pool, and dampened immediate re-spawns of the same common species.
+
 ## 30/11/2026
 
 - Added a still-camera viewfinder overlay with focus brackets, AF reticle, battery, zoom, and exposure scale.
