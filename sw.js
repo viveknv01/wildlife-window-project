@@ -1,9 +1,10 @@
-const CACHE = 'wildlife-window-v26';
+const CACHE = 'wildlife-window-v28';
 const FILES = [
   './',
   './index.html',
   './css/style.css',
   './js/settings.js',
+  './js/water-optics.js',
   './js/game.js',
   './manifest.webmanifest',
   './assets/icons/favicon.png'

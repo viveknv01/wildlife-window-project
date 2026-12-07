@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-05
+Last updated: 2026-12-07
 
 ## Implemented
 
@@ -8,6 +8,7 @@ Last updated: 2026-12-05
 - Canvas-based illustrated forest with depth layering (hazy ridges, far canopy, uneven midground trees with bark and rooted trunks, treeline bushes, sunlit floor with leaf litter, grass and stones, the near shore of a large organic drink pool in the lower right with a muddy bank, live caustic water, a leafless tree standing in the water with bare branches, small in-water rocks, a half-sunk log, wet rings, and a faint branch reflection, a few stones on the grass, and foreground shrubs, ferns, and broad leaves that partially occlude animals)
 - Ground animals stay off the pool and walk the grass above or beside it; drinkers stand on the upper bank. Foreground plants are kept off the lower-right water. Drink splashes are not shown in this version.
 - The still parts of the forest are painted once per resize into an off-screen canvas; moving parts (pool caustics, shore foam, wet rings on the snag and in-water rocks, light shafts, motes on the open window, foliage sway) are drawn every frame. Binoculars, the camera, and zoomed camera captures leave the drifting motes out.
+- Through binoculars or the camera, the pool also shows drifting leaves and faint surface ripples, including a ring when an animal drinks at the bank. Those close-look details live in `js/water-optics.js`. The open window keeps the current water motion.
 - One window view
 - Morning/daytime status label
 - 30 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, the Indian muntjac, and three monkeys (bonnet macaque, Nilgiri langur, Hanuman langur) that may be on the ground or in the canopy

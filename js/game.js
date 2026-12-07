@@ -473,6 +473,14 @@
     if (x > w * 0.46 && y > pondShoreTop() - 8) return true;
     return !!(pondKeepPath && pondProbe.isPointInPath(pondKeepPath, x, y));
   };
+  const inPaintedWater = (x, y) => !!(pondPaintPath && pondProbe.isPointInPath(pondPaintPath, x, y));
+  const waterOpticsEnv = () => ({
+    w, h, shoreYAt, inPaintedWater, tracePondShore
+  });
+  const drinkRipplePoint = a => {
+    const x = clamp(a.x, w * 0.5, w * 0.96);
+    return { x, y: shoreYAt(x) + Math.max(10, h * 0.016) };
+  };
   const belowClearing = y => y > h * GROUND_BOT + 12;
   const landYRight = (y, feet = 24) => clamp(y, h * GROUND_TOP, pondShoreTop() - feet * 0.82 - 6);
   const toLand = (x, y, feet = 24) => {
@@ -682,6 +690,7 @@
     if (opticsOn()) setAim(aim.x, aim.y);
     else setAim(w / 2, h / 2);
     rebuildBackdrop();
+    if (window.WildlifeWaterOptics) window.WildlifeWaterOptics.reset();
   }
 
   // ---- Scene painting helpers ----
@@ -1321,6 +1330,10 @@
       });
     }
     ctx.restore();
+    // Close look: drifting leaves and extra surface ripples, only through binoculars or the camera
+    if (throughLens && window.WildlifeWaterOptics) {
+      window.WildlifeWaterOptics.draw(ctx, t, waterOpticsEnv());
+    }
     // Broken foam only on the visible grass-side rim (not a full oval outline)
     {
       const pts = pondShorePoints();
@@ -3803,8 +3816,19 @@
           a.atSpot = true;
           a.dir = a.x < pond().x ? 1 : -1; // face the off-screen pool centre
           a.actTimer = rand(6, 11);
+          a.drinkRippleAt = elapsed;
+          if (window.WildlifeWaterOptics) {
+            const p = drinkRipplePoint(a);
+            window.WildlifeWaterOptics.noteDrink(p.x, p.y, waterOpticsEnv());
+          }
         }
         return;
+      }
+      if (a.activity === 'drink' && a.atSpot && window.WildlifeWaterOptics
+          && elapsed - (a.drinkRippleAt || 0) >= 3.4) {
+        a.drinkRippleAt = elapsed;
+        const p = drinkRipplePoint(a);
+        window.WildlifeWaterOptics.noteDrink(p.x, p.y, waterOpticsEnv());
       }
       if (a.activity === 'walk' && moveToward(a, a.tx, a.ty, a.speed * 0.7, dt)) a.activity = 'wait';
       a.actTimer -= dt;
@@ -4718,6 +4742,7 @@
     last = now;
     elapsed += dt;
     wind += dt;
+    if (window.WildlifeWaterOptics) window.WildlifeWaterOptics.tick(dt, elapsed, waterOpticsEnv());
     if (eventCooldown > 0) eventCooldown -= dt;
 
     if (!testMode) {

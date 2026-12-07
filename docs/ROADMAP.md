@@ -40,6 +40,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Richer procedural forest and animal art (shading, texture, detail)
 - [x] Pool as the near edge of a large organic water body in the lower right, with live caustics; land-only pathing on the grass
 - [x] Leafless tree standing in the pool, with bare bird perches, in-water rocks, a half-sunk log, wet rings, and a faint branch reflection
+- [x] Optics-only pool details: drifting leaves and surface ripples through binoculars or the camera, including drink rings at the bank
 - [x] Species head/neck drop for gaur, elephant, and tiger drink/graze (deer already had this)
 - [x] Distinct babbler / pitta / thrush optics silhouettes (crest, stance, bill)
 - [x] Uneven midground tree spacing and a secondary rock-shelf landmark by the pool

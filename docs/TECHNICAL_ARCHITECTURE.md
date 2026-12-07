@@ -16,7 +16,8 @@ No build step or backend is required.
 ```text
 index.html
    ├── css/style.css
-   ├── js/settings.js   # curtain and camera-capture preferences only
+   ├── js/settings.js       # curtain and camera-capture preferences only
+   ├── js/water-optics.js   # optics-only pool leaves and surface ripples
    └── js/game.js
          ├── animal definitions and rarity weights
          ├── opening curtain reveal
@@ -32,6 +33,7 @@ index.html
 - `index.html` contains the page shell, status labels, scene canvas, and controls.
 - `css/style.css` handles desktop/mobile layout and presentation.
 - `js/settings.js` reads and writes one preference: whether curtains start raised.
+- `js/water-optics.js` draws the close-look pool leaves and surface ripples. `js/game.js` ticks them and shows them only in the magnified binoculars or camera pass.
 - `js/game.js` currently contains the animal definitions, weighted selection, opening reveal, spawn timing, drawing functions, animation loop, binoculars, and capture behaviour.
 - The canvas is resized to its displayed dimensions and uses a capped device pixel ratio.
 - Animal appearances are generated in the browser. There is no server-side spawn system.

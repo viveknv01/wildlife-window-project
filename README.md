@@ -49,6 +49,8 @@ wildlife-window/
 ├── css/
 │   └── style.css          # Responsive game interface
 ├── js/
+│   ├── settings.js        # Curtain and camera-capture preferences only
+│   ├── water-optics.js    # Optics-only pool leaves and surface ripples
 │   └── game.js            # Canvas rendering and prototype game logic
 ├── assets/
 │   ├── README.md          # Guidance for future art/audio assets

@@ -2,6 +2,12 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 07/12/2026
+
+- Added drifting leaves and faint water ripples on the pool, visible through the binoculars or the camera.
+- Drinkers at the bank now leave a quiet ring on the water when looked at closely.
+- Thinned the close-look pool to three drifting leaves.
+
 ## 05/12/2026
 
 - Fixed animals freezing under the window cross when pathing around the pool on mobile.
