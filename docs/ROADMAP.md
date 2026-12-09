@@ -6,7 +6,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 
 - [x] One jungle environment
 - [x] One window/view
-- [x] Morning/daytime atmosphere
+- [x] Morning/daytime atmosphere (live clock; lighting moods in Stage 3)
 - [x] 10–15 animal/bird entries
 - [x] Random appearances
 - [x] Basic movement
@@ -19,7 +19,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Settings: always start with curtains raised (local preference only, default off)
 - [x] Offline browser use after one online visit (service worker; system fonts)
 - [ ] Add gentle background ambience (only with properly licensed/original audio)
-- [ ] Test on real mobile browsers and fix issues (mobile pool-bypass pin and downward foliage exit pathing fixed in simulation / narrow viewport)
+- [x] Test on real mobile browsers and fix issues (mobile pool-bypass pin and downward foliage exit pathing fixed in simulation / narrow viewport)
 
 ## Stage 2 — Better observation
 
@@ -49,15 +49,17 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 
 ## Stage 3 — Environment variation
 
-- [ ] Day-to-evening transition
-- [ ] Night scene (backlog detail — ideas only, not scheduled)
+- [x] Day-to-evening transition (v1: real local time, mood buckets, optional night look, lighting kill switch)
+- [ ] Night scene (later)
+  - Moon phase tinting night color
+  - Night animals / optics-only night wildlife
   - Fully dark night option and softer moonlight option
   - Very rare: many fireflies moving across the clearing
   - Owl: only findable with torch and/or binoculars (night analogue of binoculars-only wildlife)
   - Night binoculars: area outside the lens is fully black (stronger than daytime dimming)
 - [ ] Weather variation
 - [ ] Seasonal variation
-- [ ] Torch/night-vision mechanics (backlog detail — ideas only, not scheduled)
+- [ ] Torch/night-vision mechanics (later)
   - Optional aimable torch beam for spotting
   - Eye-shine (deer and other night animals) when the beam catches them — natural reflection, not a HUD marker
   - Some animals flee when lit by the torch; spotted deer, gaur, and boar stay calmer / do not bolt from the beam alone

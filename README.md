@@ -9,7 +9,7 @@ This repository contains the playable first prototype and the product/technical 
 ## Current prototype
 
 - One illustrated jungle environment and one window view
-- Morning/daytime atmosphere
+- Live local clock in the header; window light follows the time when Real-time window lighting is on (morning through evening, optional night)
 - 30 animal/bird entries (with small herds for deer, gaur, hares, peahens, and monkeys, a rare lone gaur bull, and wild dog packs), including 8 animals that are only visible through the binoculars or the camera (two babblers, two mongooses, two pittas, a perched Malabar giant squirrel, and a perched Orange-headed thrush). Monkeys may stand in the clearing or sit in the canopy; a canopy visit is optics-only, with a rustle in the leaves
 - 14 special wildlife encounter events (Common, Rare, Very rare, Ultra Rare, and Legendary)
 - Animals walk in and out, linger to graze, drink, or rest, and run from predators
@@ -49,7 +49,8 @@ wildlife-window/
 ├── css/
 │   └── style.css          # Responsive game interface
 ├── js/
-│   ├── settings.js        # Curtain and camera-capture preferences only
+│   ├── settings.js        # UI preferences only (curtains, capture, lighting, night)
+│   ├── daylight.js        # Live clock, URL ?time=, and window-light palettes
 │   ├── water-optics.js    # Optics-only pool leaves and surface ripples
 │   └── game.js            # Canvas rendering and prototype game logic
 ├── assets/

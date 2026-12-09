@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 ## Implemented
 
@@ -10,7 +10,7 @@ Last updated: 2026-12-07
 - The still parts of the forest are painted once per resize into an off-screen canvas; moving parts (pool caustics, shore foam, wet rings on the snag and in-water rocks, light shafts, motes on the open window, foliage sway) are drawn every frame. Binoculars, the camera, and zoomed camera captures leave the drifting motes out.
 - Through binoculars or the camera, the pool also shows drifting leaves and faint surface ripples, including a ring when an animal drinks at the bank. Those close-look details live in `js/water-optics.js`. The open window keeps the current water motion.
 - One window view
-- Morning/daytime status label
+- Live local clock in the header (no fake 08:15 loop). Clock, mood buckets, and palettes live in `js/daylight.js`. When Real-time window lighting is on, the window sky and light follow morning, midday, afternoon, and evening; overnight (20:15–08:14) stays morning unless Night through the window is on. Turning lighting off keeps the live clock and the original morning look. Animal behaviour is unchanged. Dev override: `?time=HH:MM`
 - 30 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, the Indian muntjac, and three monkeys (bonnet macaque, Nilgiri langur, Hanuman langur) that may be on the ground or in the canopy
 - 8 species are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, and a perched Orange-headed thrush. The thrush may sit on a leafy crown or on the bare branches in the pool. Monkeys and the squirrel stay on the leafy trees. A monkey that chose a branch on that visit is also optics-only, with a leaf rustle you can see without the lens
 - Natural small-herd spawning for Spotted deer, Sambar deer, Indian Gaur, and monkey troops, plus a rare solitary Gaur bull
@@ -27,16 +27,16 @@ Last updated: 2026-12-07
 - Capture downloads a PNG named for the sighting plus the local date and time, and identifies either the active event or the nearest animal/herd. With binoculars up, the photo keeps the round lens framing and only animals inside the lens are identified. With the camera up, the file is cropped to the viewfinder
 - Forest-window favicon (`assets/icons/favicon.png`), and a service worker that caches the page, styles, scripts, and icon after one visit on HTTPS or localhost so the game can be opened offline. System fonts only; no external font request. The cache stores the app shell, not sightings or captures
 - Any species can be kept out of play by setting `hide: true` on its entry in `js/game.js` (no settings UI)
-- Dev-only URL gallery for testing (not normal play): `?test=1A` cycles animals, `?test=1E` cycles events; optional `&i=N` starts at index N; tap scene or Capture to advance. Full index lists are in [`CONTENT_AND_RARITY.md`](CONTENT_AND_RARITY.md)
+- Dev-only URL gallery for testing (not normal play): `?test=1A` cycles animals, `?test=1E` cycles events; optional `&i=N` starts at index N; tap scene or Capture to advance. Full index lists are in [`CONTENT_AND_RARITY.md`](CONTENT_AND_RARITY.md). `?time=HH:MM` freezes the clock and lighting evaluation
 - Opening curtains: on each visit the window starts covered and the fabric raises smoothly. The clearing may already hold wildlife (often empty, sometimes a normal group, and on a lucky roll a Rare or rarer event). Animals are placed in frame, not walking in from off-screen
-- Settings (footer): “Always raise curtains on open” (`ww_always_curtain_raised`) and “Sharper camera captures” (`ww_camera_hq_capture`) are off by default. Those are the only values stored. Sightings and captures are still not saved. The test gallery skips the curtain
+- Settings (footer): “Always raise curtains on open” (`ww_always_curtain_raised`, default off), “Sharper camera captures” (`ww_camera_hq_capture`, default off), “Real-time window lighting” (`ww_realtime_lighting`, default on), and “Night through the window” (`ww_night_enabled`, default off). Those are the only values stored. Sightings and captures are still not saved. The test gallery skips the curtain
 
 ## Known limitations
 
 - Animal art is procedural Canvas vector drawing rather than external sprite sheets.
 - No sound effects or ambient audio yet.
-- No actual simulated weather or time-of-day lighting transition; the clock label is a lightweight display.
-- No persistent collection, player history, or records (by design). Two UI preferences may be stored locally: curtains already raised, and sharper camera captures.
+- No simulated weather. Time-of-day lighting is v1 mood buckets only (no moon-phase tint, torch, or night-only animals).
+- No persistent collection, player history, or records (by design). Four UI preferences may be stored locally: curtains already raised, sharper camera captures, real-time window lighting, and night through the window.
 - Rarity weights and behaviour settings are configured in `js/game.js`.
 - Sitting poses are still a simple tuck; deer, gaur, elephant, and tiger lower the head or neck for graze/drink, while other species still lean. No full species-specific chewing animation yet.
 - Small optics birds (babblers, pittas, thrush) use distinct stance, crest, and bill shapes under magnification.

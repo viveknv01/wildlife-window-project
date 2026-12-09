@@ -2,6 +2,13 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 09/12/2026
+
+- Darkened night through the window so the clearing sits in low visibility, with a faint moon and deep shadow at the edges.
+- Replaced the fake 08:15 clock with the player’s real local time in the header.
+- Let the window sky and light follow morning, midday, afternoon, and evening when Real-time window lighting is on.
+- Added Night through the window (off by default) and a lighting kill switch that keeps the live clock with the original morning look.
+
 ## 07/12/2026
 
 - Added drifting leaves and faint water ripples on the pool, visible through the binoculars or the camera.

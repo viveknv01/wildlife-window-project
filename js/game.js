@@ -999,20 +999,17 @@
   }
 
   function paintBackdrop(g) {
-    // Hazy morning sky
+    const pal = lightingState().palette;
     const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
-    sky.addColorStop(0, '#a7c3b3');
-    sky.addColorStop(0.55, '#cfd9b6');
-    sky.addColorStop(1, '#9fb78f');
+    sky.addColorStop(0, pal.sky[0]);
+    sky.addColorStop(0.55, pal.sky[1]);
+    sky.addColorStop(1, pal.sky[2]);
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
 
-    // Soft morning light
-    const sunX = w * 0.76, sunY = h * 0.17;
+    const sunX = w * pal.sunX, sunY = h * pal.sunY;
     const glow = g.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.55);
-    glow.addColorStop(0, 'rgba(252,240,196,0.75)');
-    glow.addColorStop(0.35, 'rgba(248,234,184,0.28)');
-    glow.addColorStop(1, 'rgba(246,233,184,0)');
+    pal.glow.forEach(([stop, col]) => glow.addColorStop(stop, col));
     g.fillStyle = glow;
     g.fillRect(0, 0, w, h);
 
@@ -1036,11 +1033,9 @@
       crown(g, x, h * (0.39 + hash(i + 30) * 0.06), h * (0.085 + hash(i + 60) * 0.04), farCols[i % 3], i * 13);
     }
 
-    // Morning haze hanging between the far canopy and the nearer trees
+    // Haze hanging between the far canopy and the nearer trees
     const haze = g.createLinearGradient(0, h * 0.36, 0, h * 0.62);
-    haze.addColorStop(0, 'rgba(214,224,196,0)');
-    haze.addColorStop(0.55, 'rgba(214,224,196,0.36)');
-    haze.addColorStop(1, 'rgba(214,224,196,0)');
+    pal.haze.forEach(([stop, col]) => haze.addColorStop(stop, col));
     g.fillStyle = haze;
     g.fillRect(0, h * 0.36, w, h * 0.26);
 
@@ -1242,6 +1237,47 @@
   }
 
   let bgCache = null;
+  let appliedMood = null;
+
+  function lightingState() {
+    const api = window.WildlifeSettings;
+    const lightingOn = api && api.getRealtimeLighting ? api.getRealtimeLighting() : true;
+    const nightOn = api && api.getNightEnabled ? api.getNightEnabled() : false;
+    const dl = window.WildlifeDaylight;
+    if (dl && dl.resolve) return dl.resolve({ lightingOn, nightOn });
+    return {
+      mood: 'morning',
+      palette: {
+        sky: ['#a7c3b3', '#cfd9b6', '#9fb78f'],
+        sunX: 0.76,
+        sunY: 0.17,
+        glow: [[0, 'rgba(252,240,196,0.75)'], [0.35, 'rgba(248,234,184,0.28)'], [1, 'rgba(246,233,184,0)']],
+        haze: [[0, 'rgba(214,224,196,0)'], [0.55, 'rgba(214,224,196,0.36)'], [1, 'rgba(214,224,196,0)']],
+        shaftRgb: '240,230,170',
+        shaftAlpha: 0.11,
+        shaftWave: 0.035,
+        wash: null,
+        mote: 'rgba(250,244,205,0.55)'
+      },
+      label: 'Morning · 08:15',
+      icon: '☀'
+    };
+  }
+
+  function applyDaylightChrome() {
+    const st = lightingState();
+    const label = $('timeLabel');
+    if (label) label.textContent = st.label;
+    const icon = $('timeIcon');
+    if (icon) icon.textContent = st.icon;
+    return st;
+  }
+
+  function syncDaylightLook() {
+    const st = applyDaylightChrome();
+    if (st.mood !== appliedMood) rebuildBackdrop();
+  }
+
   function rebuildBackdrop() {
     if (!bgCache) bgCache = document.createElement('canvas');
     bgCache.width = canvas.width;
@@ -1251,6 +1287,7 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     paintBackdrop(g);
     rebuildPondPaths();
+    appliedMood = lightingState().mood;
   }
 
   function drawBackground(t, throughLens) {
@@ -1354,13 +1391,14 @@
       ctx.stroke();
     }
 
-    // Sunlight shafts slanting down from the right, fading toward the ground
+    // Light shafts slanting down from the right, fading toward the ground
+    const pal = lightingState().palette;
     for (let i = 0; i < 5; i++) {
       const x = w * (0.16 + i * 0.19);
-      const strength = 0.11 + Math.sin(t * 0.25 + i * 1.7) * 0.035;
+      const strength = pal.shaftAlpha + Math.sin(t * 0.25 + i * 1.7) * pal.shaftWave;
       const beam = ctx.createLinearGradient(0, h * 0.18, 0, h * 0.95);
-      beam.addColorStop(0, 'rgba(240,230,170,' + strength.toFixed(3) + ')');
-      beam.addColorStop(1, 'rgba(240,230,170,0)');
+      beam.addColorStop(0, 'rgba(' + pal.shaftRgb + ',' + strength.toFixed(3) + ')');
+      beam.addColorStop(1, 'rgba(' + pal.shaftRgb + ',0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
       ctx.moveTo(x, h * 0.18);
@@ -1372,7 +1410,7 @@
 
     // Drifting motes stay on the open window. Optics and zoomed captures leave them out.
     if (!throughLens && !opticsOn()) {
-      ctx.fillStyle = 'rgba(250,244,205,0.55)';
+      ctx.fillStyle = pal.mote;
       ctx.beginPath();
       for (let i = 0; i < 9; i++) {
         const mx = (hash(i + 40) * w + Math.sin(t * 0.3 + i * 2.2) * 26 + w) % Math.max(1, w);
@@ -4498,6 +4536,18 @@
       if (a.onSnag && show(a)) drawAnimal(a, t);
     }
     drawForegroundFoliage(t);
+    const pal = lightingState().palette;
+    if (pal.wash) {
+      ctx.fillStyle = pal.wash;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (pal.vignette) {
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.42, h * 0.12, w * 0.5, h * 0.45, h * 0.85);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,' + pal.vignette + ')');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   // Dark barrel, soft edge falloff, and a glint of glass around the binocular view
@@ -4968,7 +5018,11 @@
     getAlwaysCurtainRaised: () => false,
     setAlwaysCurtainRaised: () => {},
     getCameraHqCapture: () => false,
-    setCameraHqCapture: () => {}
+    setCameraHqCapture: () => {},
+    getRealtimeLighting: () => true,
+    setRealtimeLighting: () => {},
+    getNightEnabled: () => false,
+    setNightEnabled: () => {}
   };
   const sceneWrap = canvas.parentElement;
   const alwaysRaised = settingsApi.getAlwaysCurtainRaised();
@@ -5010,14 +5064,26 @@
   const settingsPanel = $('settingsPanel');
   const alwaysBox = $('alwaysCurtainRaised');
   const hqBox = $('cameraHqCapture');
+  const lightingBox = $('realtimeLighting');
+  const nightBox = $('nightEnabled');
   alwaysBox.checked = alwaysRaised;
   hqBox.checked = settingsApi.getCameraHqCapture();
+  lightingBox.checked = settingsApi.getRealtimeLighting();
+  nightBox.checked = settingsApi.getNightEnabled();
   settingsBtn.addEventListener('click', () => {
     const open = settingsPanel.hidden;
     settingsPanel.hidden = !open;
     settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
   hqBox.addEventListener('change', () => settingsApi.setCameraHqCapture(hqBox.checked));
+  lightingBox.addEventListener('change', () => {
+    settingsApi.setRealtimeLighting(lightingBox.checked);
+    syncDaylightLook();
+  });
+  nightBox.addEventListener('change', () => {
+    settingsApi.setNightEnabled(nightBox.checked);
+    syncDaylightLook();
+  });
   alwaysBox.addEventListener('change', () => {
     settingsApi.setAlwaysCurtainRaised(alwaysBox.checked);
     if (alwaysBox.checked) {
@@ -5046,12 +5112,9 @@
   }
   requestAnimationFrame(loop);
 
-  // Friendly time label for the prototype; the scene remains a morning/daytime view.
-  let clock = 8 * 60 + 15;
-  setInterval(() => {
-    clock++;
-    if (clock >= 18 * 60) clock = 6 * 60;
-    const hh = Math.floor(clock / 60), mm = clock % 60;
-    $('timeLabel').textContent = (hh < 12 ? 'Morning' : 'Daytime') + ' · ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
-  }, 60000);
+  applyDaylightChrome();
+  setInterval(syncDaylightLook, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncDaylightLook();
+  });
 })();

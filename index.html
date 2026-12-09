@@ -18,7 +18,7 @@
         <div class="brand-mark">✳</div>
         <div><h1>Wildlife Window</h1><p>A little quiet time in the forest</p></div>
       </div>
-      <div class="status"><span class="sun">☀</span><span id="timeLabel">Morning · 08:15</span><span class="dot"></span><span id="weatherLabel">Clear</span></div>
+      <div class="status"><span class="sun" id="timeIcon">☀</span><span id="timeLabel">Morning · 08:15</span><span class="dot"></span><span id="weatherLabel">Clear</span></div>
     </header>
 
     <section class="scene-wrap" aria-label="View through a forest window">
@@ -72,6 +72,14 @@
               <input type="checkbox" id="cameraHqCapture">
               <span>Sharper camera captures</span>
             </label>
+            <label class="settings-option" for="realtimeLighting">
+              <input type="checkbox" id="realtimeLighting">
+              <span>Real-time window lighting</span>
+            </label>
+            <label class="settings-option" for="nightEnabled">
+              <input type="checkbox" id="nightEnabled">
+              <span>Night through the window</span>
+            </label>
           </div>
         </div>
         <span>Works offline after one visit · No wildlife records saved</span>
@@ -79,6 +87,7 @@
     </footer>
   </main>
   <script src="js/settings.js"></script>
+  <script src="js/daylight.js"></script>
   <script src="js/water-optics.js"></script>
   <script src="js/game.js"></script>
   <script>

@@ -16,7 +16,8 @@ No build step or backend is required.
 ```text
 index.html
    ├── css/style.css
-   ├── js/settings.js       # curtain and camera-capture preferences only
+   ├── js/settings.js       # UI preferences (curtains, capture, lighting, night)
+   ├── js/daylight.js       # live clock, ?time= override, mood palettes
    ├── js/water-optics.js   # optics-only pool leaves and surface ripples
    └── js/game.js
          ├── animal definitions and rarity weights
@@ -32,7 +33,8 @@ index.html
 
 - `index.html` contains the page shell, status labels, scene canvas, and controls.
 - `css/style.css` handles desktop/mobile layout and presentation.
-- `js/settings.js` reads and writes one preference: whether curtains start raised.
+- `js/settings.js` reads and writes UI preferences only (curtains, camera capture sharpness, real-time lighting, night).
+- `js/daylight.js` owns the live clock, optional `?time=HH:MM` override, mood buckets, and palettes. `js/game.js` paints sky, sun, haze, shafts, and a soft wash from that palette.
 - `js/water-optics.js` draws the close-look pool leaves and surface ripples. `js/game.js` ticks them and shows them only in the magnified binoculars or camera pass.
 - `js/game.js` currently contains the animal definitions, weighted selection, opening reveal, spawn timing, drawing functions, animation loop, binoculars, and capture behaviour.
 - The canvas is resized to its displayed dimensions and uses a capped device pixel ratio.
@@ -51,7 +53,7 @@ Do not split files just for the sake of abstraction. Keep the current small prot
 
 ## Privacy and storage
 
-The application must not save player records (sightings, captures, history, or profiles). Two UI preferences may be stored in `localStorage`, both default off: `ww_always_curtain_raised` (curtains start raised) and `ww_camera_hq_capture` (redraw the camera frame at higher resolution on Capture). Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
+The application must not save player records (sightings, captures, history, or profiles). UI preferences may be stored in `localStorage`: `ww_always_curtain_raised` and `ww_camera_hq_capture` (both default off), `ww_realtime_lighting` (default on; store `0` when off), and `ww_night_enabled` (default off). Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
 
 ## Hosting
 
