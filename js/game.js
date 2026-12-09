@@ -1282,7 +1282,7 @@
   function lightingState() {
     const api = window.WildlifeSettings;
     const lightingOn = api && api.getRealtimeLighting ? api.getRealtimeLighting() : true;
-    const nightOn = api && api.getNightEnabled ? api.getNightEnabled() : false;
+    const nightOn = api && api.getNightEnabled ? api.getNightEnabled() : true;
     const dl = window.WildlifeDaylight;
     if (dl && dl.resolve) return dl.resolve({ lightingOn, nightOn });
     return {
@@ -5206,7 +5206,7 @@
     setCameraHqCapture: () => {},
     getRealtimeLighting: () => true,
     setRealtimeLighting: () => {},
-    getNightEnabled: () => false,
+    getNightEnabled: () => true,
     setNightEnabled: () => {}
   };
   const sceneWrap = canvas.parentElement;

@@ -56,12 +56,22 @@
     }
   }
 
+  // Default on: missing or anything other than '0' means overnight can use the night look.
   function getNightEnabled() {
-    return readFlag(NIGHT_KEY, '1');
+    try {
+      return localStorage.getItem(NIGHT_KEY) !== '0';
+    } catch (err) {
+      return true;
+    }
   }
 
   function setNightEnabled(on) {
-    writeOnOff(NIGHT_KEY, on);
+    try {
+      if (on) localStorage.removeItem(NIGHT_KEY);
+      else localStorage.setItem(NIGHT_KEY, '0');
+    } catch (err) {
+      // Storage blocked (private mode); the toggle still works for this visit.
+    }
   }
 
   window.WildlifeSettings = {

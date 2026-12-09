@@ -17,7 +17,7 @@ This document records decisions so contributors and AI agents do not accidentall
 | Curtain preference | `localStorage` key `ww_always_curtain_raised` only | Remember whether curtains start raised. Default is off. No wildlife records. |
 | Camera capture quality | `localStorage` key `ww_camera_hq_capture`, default off | Optional sharper camera PNG. Off keeps the light crop for weaker phones. |
 | Real-time window lighting | `localStorage` key `ww_realtime_lighting`, default on (stored as `0` when off) | Sky and light follow local time. Off restores the fixed morning look while the clock stays live. |
-| Night through the window | `localStorage` key `ww_night_enabled`, default off | Overnight (20:15–08:14) uses a night look only when lighting is on. Off keeps overnight lighting as morning. |
+| Night through the window | `localStorage` key `ww_night_enabled`, default on (stored as `0` when off) | Overnight (20:15–08:14) uses a night look when lighting is on. Off keeps overnight lighting as morning. |
 | Backend | None | Not needed for the prototype |
 
 ## Change process

@@ -29,7 +29,7 @@ Last updated: 2026-12-09
 - Any species can be kept out of play by setting `hide: true` on its entry in `js/game.js` (no settings UI)
 - Dev-only URL gallery for testing (not normal play): `?test=1A` cycles animals, `?test=1E` cycles events; optional `&i=N` starts at index N; tap scene or Capture to advance. Full index lists are in [`CONTENT_AND_RARITY.md`](CONTENT_AND_RARITY.md). `?time=HH:MM` freezes the clock and lighting evaluation
 - Opening curtains: on each visit the window starts covered and the fabric raises smoothly. The clearing may already hold wildlife (often empty, sometimes a normal group, and on a lucky roll a Rare or rarer event). Animals are placed in frame, not walking in from off-screen
-- Settings (footer): “Always raise curtains on open” (`ww_always_curtain_raised`, default off), “Sharper camera captures” (`ww_camera_hq_capture`, default off), “Real-time window lighting” (`ww_realtime_lighting`, default on), and “Night through the window” (`ww_night_enabled`, default off). Those are the only values stored. Sightings and captures are still not saved. The test gallery skips the curtain
+- Settings (footer): “Always raise curtains on open” (`ww_always_curtain_raised`, default off), “Sharper camera captures” (`ww_camera_hq_capture`, default off), “Real-time window lighting” (`ww_realtime_lighting`, default on), and “Night through the window” (`ww_night_enabled`, default on). Those are the only values stored. Sightings and captures are still not saved. The test gallery skips the curtain
 
 ## Known limitations
 

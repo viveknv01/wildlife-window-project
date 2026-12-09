@@ -55,7 +55,7 @@ Do not split files just for the sake of abstraction. Keep the current small prot
 
 ## Privacy and storage
 
-The application must not save player records (sightings, captures, history, or profiles). UI preferences may be stored in `localStorage`: `ww_always_curtain_raised` and `ww_camera_hq_capture` (both default off), `ww_realtime_lighting` (default on; store `0` when off), and `ww_night_enabled` (default off). Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
+The application must not save player records (sightings, captures, history, or profiles). UI preferences may be stored in `localStorage`: `ww_always_curtain_raised` and `ww_camera_hq_capture` (both default off), and `ww_realtime_lighting` and `ww_night_enabled` (both default on; store `0` when off). Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
 
 ## Hosting
 
