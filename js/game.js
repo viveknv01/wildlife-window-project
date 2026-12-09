@@ -49,7 +49,8 @@
     // Monkeys: habitat is chosen per visit (ground or branch). Branch instances are optics-only.
     { name: 'Bonnet macaque', kind: 'monkey', sub: 'bonnet', rarity: 'Common', weight: 14, scale: 0.78, color: '#b08a5a', group: [3, 6], groundChance: 0.70 },
     { name: 'Nilgiri langur', kind: 'monkey', sub: 'nilgiri', rarity: 'Rare', weight: 3.5, scale: 0.82, color: '#2c2a28', group: [2, 4], groundChance: 0.35 },
-    { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 }
+    { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 },
+    { name: 'Firefly', kind: 'firefly', nightOnly: true, rarity: 'Common', weight: 26, scale: 1, color: '#dce7a4', group: [4, 8] }
   ];
   // hide: true drops a species from spawn and the test gallery. Larger animals use the regular table; small wildlife has its own quiet schedule.
   const playable = animals.filter(a => !a.hide);
@@ -379,6 +380,21 @@
       title: 'The clearing startles',
       text: 'A calm mix of animals is already resting when a predator walks in and the prey bolt.',
       build: (w, h, sc) => buildRelaxedClearing(w, h, sc, true)
+    },
+    {
+      name: 'Fireflies drifting',
+      rarity: 'Rare',
+      weight: 3,
+      nightOnly: true,
+      hint: 'Small lights wandering low',
+      title: 'Fireflies in the clearing',
+      text: 'A loose group of fireflies drifts slowly through the dark grass.',
+      build: (w, h) => window.WildlifeFireflies
+        ? window.WildlifeFireflies.make(Math.floor(18 + Math.random() * 8), {
+          w: w, h: h, event: true, eventName: 'Fireflies drifting', stay: 28,
+          cx: w * 0.42, cy: h * 0.68
+        })
+        : []
     }
   ];
 
@@ -544,7 +560,8 @@
     return toLandFor(a, p.x + dx / d * out, p.y + dy / d * out);
   };
   // Prey run from predators; birds (including peafowl) and tuskers hold their ground
-  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && !(c.kind === 'elephant' && c.tusks);
+  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && c.kind !== 'firefly' && !(c.kind === 'elephant' && c.tusks);
+  const isNightMood = () => lightingState().mood === 'night';
 
   // Optics helpers. Binoculars use a round lens at a fixed zoom; the camera uses a rectangle and a stepped zoom.
   const opticsOn = () => binoculars || camera;
@@ -650,12 +667,12 @@
     if (sub === 'hanuman') return { name: 'Hanuman langur', color: '#d8d0c4', scale: 0.86 };
     return { name: 'Bonnet macaque', color: '#b08a5a', scale: 0.78 };
   }
-  const hasMainAnimals = () => creatures.some(c => !c.binocularOnly);
+  const hasMainAnimals = () => creatures.some(c => !c.binocularOnly && c.kind !== 'firefly');
   // Gathering labels only — does not change predator flee, events, or spawn behaviour beyond soft crowd chance.
   // Species: 5+ Rare, 8+ Very rare. Animals: 9+ Rare, 16+ Very rare, 30+ Legendary. Take the higher tier.
   // Binoculars-only wildlife never counts.
   function gatheringOf(list) {
-    const pool = list.filter(c => !c.binocularOnly);
+    const pool = list.filter(c => !c.binocularOnly && c.kind !== 'firefly');
     const animalCount = pool.length;
     const speciesCount = new Set(pool.map(c => c.name)).size;
     const bySpecies = speciesCount >= 8 ? 2 : speciesCount >= 5 ? 1 : 0;
@@ -999,7 +1016,9 @@
   }
 
   function paintBackdrop(g) {
-    const pal = lightingState().palette;
+    const look = lightingState();
+    const pal = look.palette;
+    const night = look.mood === 'night';
     const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
     sky.addColorStop(0, pal.sky[0]);
     sky.addColorStop(0.55, pal.sky[1]);
@@ -1008,13 +1027,19 @@
     g.fillRect(0, 0, w, h);
 
     const sunX = w * pal.sunX, sunY = h * pal.sunY;
-    const glow = g.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.55);
-    pal.glow.forEach(([stop, col]) => glow.addColorStop(stop, col));
-    g.fillStyle = glow;
-    g.fillRect(0, 0, w, h);
+    if (night) paintNightSky(g, sunX, sunY);
+    else {
+      const glow = g.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.55);
+      pal.glow.forEach(([stop, col]) => glow.addColorStop(stop, col));
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, h);
+    }
 
     // Distant Western Ghats ridges, paler with distance
-    [[0.33, '#a9bfa6', 1.1, 0.045], [0.38, '#93ae90', 1.9, 0.035], [0.43, '#7d9c7a', 3.1, 0.028]].forEach(([base, col, f, amp], k) => {
+    (night
+      ? [[0.33, '#1a3044', 1.1, 0.045], [0.38, '#142838', 1.9, 0.035], [0.43, '#102030', 3.1, 0.028]]
+      : [[0.33, '#a9bfa6', 1.1, 0.045], [0.38, '#93ae90', 1.9, 0.035], [0.43, '#7d9c7a', 3.1, 0.028]]
+    ).forEach(([base, col, f, amp], k) => {
       g.fillStyle = col;
       g.beginPath();
       g.moveTo(0, h);
@@ -1027,7 +1052,7 @@
     });
 
     // Far canopy
-    const farCols = ['#6f8f6b', '#648662', '#5a7c5d'];
+    const farCols = night ? ['#1a332c', '#163028', '#142820'] : ['#6f8f6b', '#648662', '#5a7c5d'];
     for (let i = 0; i < 17; i++) {
       const x = (i / 16) * w + (hash(i) - 0.5) * w * 0.04;
       crown(g, x, h * (0.39 + hash(i + 30) * 0.06), h * (0.085 + hash(i + 60) * 0.04), farCols[i % 3], i * 13);
@@ -1041,10 +1066,10 @@
 
     // Forest floor, sunlit at the back and shaded toward the window
     const floor = g.createLinearGradient(0, h * 0.56, 0, h);
-    floor.addColorStop(0, '#7c9860');
-    floor.addColorStop(0.25, '#5f7f4f');
-    floor.addColorStop(0.6, '#456643');
-    floor.addColorStop(1, '#2f4d36');
+    floor.addColorStop(0, night ? '#1c3a32' : '#7c9860');
+    floor.addColorStop(0.25, night ? '#163028' : '#5f7f4f');
+    floor.addColorStop(0.6, night ? '#12261f' : '#456643');
+    floor.addColorStop(1, night ? '#0e1c18' : '#2f4d36');
     g.fillStyle = floor;
     g.beginPath();
     g.moveTo(0, h * 0.63);
@@ -1089,20 +1114,23 @@
     // Low bushes along the treeline
     for (let i = 0; i < 18; i++) {
       const x = (i + 0.5) / 18 * w + (hash(i + 150) - 0.5) * w * 0.04;
-      crown(g, x, groundTop(x) + h * 0.004, h * (0.028 + hash(i + 170) * 0.02), i % 2 ? '#476b48' : '#3f6143', i * 11 + 500);
+      crown(g, x, groundTop(x) + h * 0.004, h * (0.028 + hash(i + 170) * 0.02), night ? (i % 2 ? '#1a3328' : '#14281f') : (i % 2 ? '#476b48' : '#3f6143'), i * 11 + 500);
     }
 
     // Crowns of the midground trees
-    const midCols = ['#4c6b4d', '#446447', '#557552'];
+    const midCols = night ? ['#163028', '#12261f', '#1a3428'] : ['#4c6b4d', '#446447', '#557552'];
     trees.forEach((tr, i) => {
-      crown(g, tr.x + (hash(i + 140) - 0.5) * h * 0.18, tr.top + h * 0.075, h * 0.075, midCols[(i + 1) % 3], i * 19 + 350);
-      crown(g, tr.x, tr.top + h * 0.02, h * (0.095 + hash(i + 130) * 0.03), midCols[i % 3], i * 17 + 300);
+      const side = shiftOffMoon(tr.x + (hash(i + 140) - 0.5) * h * 0.18, tr.top + h * 0.075, h * 0.075, night, pal);
+      crown(g, side.x, side.y, h * 0.075, midCols[(i + 1) % 3], i * 19 + 350);
+      const mainR = h * (0.095 + hash(i + 130) * 0.03);
+      const main = shiftOffMoon(tr.x, tr.top + h * 0.02, mainR, night, pal);
+      crown(g, main.x, main.y, mainR, midCols[i % 3], i * 17 + 300);
     });
 
     // Nearer rise of the floor
     const near = g.createLinearGradient(0, h * 0.7, 0, h);
-    near.addColorStop(0, '#42633f');
-    near.addColorStop(1, '#2a4631');
+    near.addColorStop(0, night ? '#143028' : '#42633f');
+    near.addColorStop(1, night ? '#0e221c' : '#2a4631');
     g.fillStyle = near;
     g.beginPath();
     g.moveTo(0, h * 0.78);
@@ -1112,7 +1140,7 @@
     g.fill();
 
     // Dappled sunlight on the ground
-    g.fillStyle = 'rgba(232,226,150,0.1)';
+    g.fillStyle = night ? 'rgba(150,180,210,0.05)' : 'rgba(232,226,150,0.1)';
     g.beginPath();
     for (let i = 0; i < 12; i++) {
       const dx = hash(i + 400) * w, dy = h * (0.63 + hash(i + 420) * 0.2);
@@ -1186,10 +1214,16 @@
       const lay = snagLayout();
       drawSnagSubmerged(g, lay);
       const water = g.createLinearGradient(0, h * 0.64, 0, h);
-      water.addColorStop(0, '#4a6e68');
-      water.addColorStop(0.28, '#6d9a92');
-      water.addColorStop(0.62, '#9ec4ba');
-      water.addColorStop(1, '#c5ddd4');
+      if (night) {
+        water.addColorStop(0, '#0c1826');
+        water.addColorStop(0.45, '#143044');
+        water.addColorStop(1, '#1a3c56');
+      } else {
+        water.addColorStop(0, '#4a6e68');
+        water.addColorStop(0.28, '#6d9a92');
+        water.addColorStop(0.62, '#9ec4ba');
+        water.addColorStop(1, '#c5ddd4');
+      }
       g.fillStyle = water;
       g.beginPath();
       tracePondShore(g, 0);
@@ -1199,9 +1233,14 @@
       tracePondShore(g, 0);
       g.clip();
       const refl = g.createLinearGradient(0, h * 0.62, 0, h * 0.82);
-      refl.addColorStop(0, 'rgba(170,198,184,0.38)');
-      refl.addColorStop(0.55, 'rgba(110,140,125,0.16)');
-      refl.addColorStop(1, 'rgba(80,110,95,0)');
+      if (night) {
+        refl.addColorStop(0, 'rgba(40,70,100,0.2)');
+        refl.addColorStop(1, 'rgba(20,40,60,0)');
+      } else {
+        refl.addColorStop(0, 'rgba(170,198,184,0.38)');
+        refl.addColorStop(0.55, 'rgba(110,140,125,0.16)');
+        refl.addColorStop(1, 'rgba(80,110,95,0)');
+      }
       g.fillStyle = refl;
       g.fillRect(w * 0.4, h * 0.6, w * 0.7, h * 0.28);
       g.fillStyle = 'rgba(55,85,72,0.16)';
@@ -1218,6 +1257,7 @@
         g.fill();
       }
       drawSnagReflection(g, lay);
+      if (night) paintMoonReflection(g);
       g.restore();
       drawSnagAbove(g, lay);
       // A couple of low stones on the grass beside the visible shore
@@ -1391,9 +1431,9 @@
       ctx.stroke();
     }
 
-    // Light shafts slanting down from the right, fading toward the ground
+    // Light shafts slanting down from the right. At night the moon draws its own beams.
     const pal = lightingState().palette;
-    for (let i = 0; i < 5; i++) {
+    if (lightingState().mood !== 'night') for (let i = 0; i < 5; i++) {
       const x = w * (0.16 + i * 0.19);
       const strength = pal.shaftAlpha + Math.sin(t * 0.25 + i * 1.7) * pal.shaftWave;
       const beam = ctx.createLinearGradient(0, h * 0.18, 0, h * 0.95);
@@ -1554,16 +1594,24 @@
       ctx.stroke();
     }
 
-    // Overhanging canopy along the top of the view
+    // Overhanging canopy along the top of the view. At night a gap lets the moon through.
+    const moonX = lightingState().mood === 'night' ? w * lightingState().palette.sunX : null;
     const over = ctx.createLinearGradient(0, 0, 0, h * 0.12);
     over.addColorStop(0, 'rgba(20,40,28,0.6)');
     over.addColorStop(1, 'rgba(20,40,28,0)');
     ctx.fillStyle = over;
-    ctx.fillRect(0, 0, w, h * 0.12);
+    if (moonX == null) ctx.fillRect(0, 0, w, h * 0.12);
+    else {
+      const half = w * 0.09;
+      ctx.fillRect(0, 0, Math.max(0, moonX - half), h * 0.12);
+      ctx.fillRect(moonX + half, 0, Math.max(0, w - (moonX + half)), h * 0.12);
+    }
     ctx.fillStyle = '#24402e';
     ctx.beginPath();
     for (let i = 0; i < 15; i++) {
-      disc(ctx, (i / 14) * w + (hash(i + 300) - 0.5) * w * 0.04, -h * 0.02, h * (0.045 + hash(i + 320) * 0.03));
+      const x = (i / 14) * w + (hash(i + 300) - 0.5) * w * 0.04;
+      if (moonX != null && Math.abs(x - moonX) < w * 0.09) continue;
+      disc(ctx, x, -h * 0.02, h * (0.045 + hash(i + 320) * 0.03));
     }
     ctx.fill();
 
@@ -1573,7 +1621,9 @@
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     for (let i = 0; i < 13; i++) {
-      const x = i * w / 12, s = Math.sin(t * 0.4 + i);
+      const x = i * w / 12;
+      if (moonX != null && Math.abs(x - moonX) < w * 0.075) continue;
+      const s = Math.sin(t * 0.4 + i);
       const len = h * (0.12 + hash(i + 500) * 0.08);
       ctx.moveTo(x, 0);
       ctx.quadraticCurveTo(x + s * 18, len * 0.4, x + s * 27, len);
@@ -1591,6 +1641,87 @@
     ctx.beginPath();
     for (const [lx, ly, rot, sz] of leaves) ell(lx + 1.5, ly - 1.5, sz * 0.36, sz * 1.5, rot);
     ctx.fill();
+  }
+
+  // Push a crown off the moon so the disc sits in a real sky gap, not on the leaves.
+  function shiftOffMoon(x, y, r, night, pal) {
+    if (!night) return { x, y };
+    const mx = w * pal.sunX;
+    const my = h * pal.sunY;
+    const mr = Math.max(12, h * 0.034) * 1.45;
+    const dx = x - mx;
+    const dy = y - my;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist >= r + mr) return { x, y };
+    const push = r + mr - dist + h * 0.012;
+    const side = dx === 0 ? 1 : Math.sign(dx);
+    return {
+      x: x + side * push,
+      y: y + push * 0.45
+    };
+  }
+
+  // Moon, stars, and beams painted with the sky, before any trees.
+  function paintNightSky(g, mx, my) {
+    const r = Math.max(12, h * 0.034);
+    for (let i = 0; i < 3; i++) {
+      const x = mx + (i - 1) * w * 0.045;
+      const beam = g.createLinearGradient(mx, my, x, h * 0.72);
+      beam.addColorStop(0, 'rgba(196,216,250,0.16)');
+      beam.addColorStop(1, 'rgba(196,216,250,0)');
+      g.fillStyle = beam;
+      g.beginPath();
+      g.moveTo(mx - r * 0.12, my + r * 0.7);
+      g.lineTo(mx + r * 0.22, my + r * 0.7);
+      g.lineTo(x - w * 0.01, h * 0.72);
+      g.lineTo(x - w * 0.055, h * 0.72);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(232,238,255,0.9)';
+    for (let i = 0; i < 6; i++) {
+      const sx = mx + (hash(i + 12) - 0.5) * w * 0.16;
+      const sy = my + (hash(i + 40) - 0.55) * h * 0.08;
+      if (Math.hypot(sx - mx, sy - my) < r * 1.8) continue;
+      g.beginPath();
+      g.arc(sx, sy, 0.6 + hash(i + 3) * 0.5, 0, TAU);
+      g.fill();
+    }
+    const halo = g.createRadialGradient(mx, my, r * 0.2, mx, my, r * 4.2);
+    halo.addColorStop(0, 'rgba(226,236,255,0.55)');
+    halo.addColorStop(0.35, 'rgba(160,190,240,0.12)');
+    halo.addColorStop(1, 'rgba(160,190,240,0)');
+    g.fillStyle = halo;
+    g.beginPath();
+    g.arc(mx, my, r * 4.2, 0, TAU);
+    g.fill();
+    const body = g.createRadialGradient(mx - r * 0.28, my - r * 0.26, r * 0.12, mx, my, r);
+    body.addColorStop(0, '#f7f9ff');
+    body.addColorStop(0.62, '#d5e3f6');
+    body.addColorStop(1, '#c0d0ea');
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(mx, my, r, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(136,154,184,0.3)';
+    g.beginPath();
+    g.arc(mx + r * 0.22, my + r * 0.06, r * 0.16, 0, TAU);
+    g.arc(mx - r * 0.16, my + r * 0.2, r * 0.08, 0, TAU);
+    g.fill();
+  }
+
+  // Broken moon column on the pool. Caller clips to the water, then draws the snag in front.
+  function paintMoonReflection(g) {
+    const colX = w * 0.8;
+    const r = Math.max(12, h * 0.034);
+    for (let i = 0; i < 8; i++) {
+      const y = h * 0.80 + i * h * 0.02;
+      const wobble = Math.sin(i * 1.35) * (2 + i * 0.25);
+      const alpha = Math.max(0.08, 0.5 - i * 0.055);
+      g.fillStyle = 'rgba(220,232,255,' + alpha.toFixed(3) + ')';
+      g.beginPath();
+      g.ellipse(colX + wobble, y, r * (0.22 + (i % 3) * 0.06), Math.max(1.4, h * 0.006), 0.04, 0, TAU);
+      g.fill();
+    }
   }
 
   // ---- Shared animal drawing helpers ----
@@ -3539,6 +3670,10 @@
   }
 
   function drawAnimal(a, t) {
+    if (a.kind === 'firefly') {
+      if (window.WildlifeFireflies) window.WildlifeFireflies.draw(ctx, a, t, drawingLens);
+      return;
+    }
     const still = !a.moving && !a.fly;
     const acting = a.state === 'act' && still && !a.pose;
     const lying = acting && a.kind !== 'monkey' && (a.activity === 'sit' || a.activity === 'rest');
@@ -3770,6 +3905,12 @@
   function updateCreature(a, dt) {
     a.age += dt;
     a.moving = false;
+    if (a.kind === 'firefly') {
+      if (window.WildlifeFireflies) {
+        window.WildlifeFireflies.update(a, dt, { w: w, h: h, elapsed: elapsed, night: isNightMood(), allowDay: !!testMode });
+      }
+      return;
+    }
 
     if (a.state !== 'perch' && !a.fly && !a.perch) {
       const feet = (FEET_Y[a.kind] || 22) * (a.scale || 1);
@@ -3890,7 +4031,7 @@
         c.x += shift;
         c.state = 'cross';
         c.tx = dir > 0 ? w + EDGE : -EDGE;
-        if (!c.fly && !c.perch) {
+        if (!c.fly && !c.perch && c.kind !== 'firefly') {
           const land = toLandFor(c, c.x, c.y);
           c.x = land.x;
           c.y = land.y;
@@ -3935,7 +4076,7 @@
       c.alpha = 1;
       c.age = 0;
       c.moving = false;
-      if (!c.fly && !c.perch) {
+      if (!c.fly && !c.perch && c.kind !== 'firefly') {
         const land = toLandFor(c, c.x, c.y);
         c.x = land.x;
         c.y = land.y;
@@ -4194,11 +4335,13 @@
   }
 
   function spawnEvent(forcedEv, opts = {}) {
-    const ev = forcedEv || pickWeighted(events);
+    const pool = (!forcedEv && !isNightMood()) ? events.filter(e => !e.nightOnly) : events;
+    const ev = forcedEv || pickWeighted(pool);
+    if (!ev || (ev.nightOnly && !isNightMood() && !opts.testLabel && !opts.longLife)) return;
     const sc = Math.min(w / 850, 1.15);
     const group = ev.build(w, h, sc);
     for (const c of group) {
-      if ((c.state === 'perch' || c.perch) && c.leaveAt == null) c.leaveAt = elapsed + (opts.longLife ? 45 : rand(18, 34));
+      if ((c.state === 'perch' || c.perch || c.kind === 'firefly') && c.leaveAt == null) c.leaveAt = elapsed + (opts.longLife ? 45 : rand(18, 34));
     }
     if (opts.inFrame) presentInFrame(group);
     else stageEventGroup(group, !!opts.longLife);
@@ -4214,6 +4357,29 @@
 
   function spawnAnimal(forcedSpec, opts = {}) {
     const spec = forcedSpec || pickWeighted(playable);
+    if (spec.kind === 'firefly') {
+      if (spec.nightOnly && !isNightMood() && !opts.longLife && !opts.testLabel) return;
+      const api = window.WildlifeFireflies;
+      if (!api) return;
+      const count = spec.group ? Math.floor(rand(spec.group[0], spec.group[1] + 0.99)) : 5;
+      const group = api.make(count, {
+        w: w, h: h, elapsed: elapsed, spec: spec,
+        stay: opts.longLife ? 40 : rand(16, 28),
+        inFrame: !!(opts.inFrame || opts.longLife)
+      });
+      creatures.push(...group);
+      if (opts.quiet) return;
+      const lead = group[0];
+      if (!lead) return;
+      queueOrShow(
+        lead,
+        (opts.testLabel ? opts.testLabel + ' · ' : '') + spec.name + ' · ' + spec.rarity,
+        opts.testHint || 'Tiny lights blink and drift low in the clearing.',
+        opts.testLabel || 'A few lights in the grass',
+        !!(opts.longLife || opts.testLabel || opts.inFrame)
+      );
+      return;
+    }
     const sc = Math.min(w / 850, 1.15);
     const ss = speedScale();
     const fly = !!spec.fly;
@@ -4434,7 +4600,8 @@
       $('messageTitle').textContent = 'The forest is waking up';
       $('messageText').textContent = 'You drew the curtains on a quiet clearing. Stay a while.';
     } else if (roll < 0.88) {
-      spawnAnimal(pickWeighted(mainAnimals), { inFrame: true });
+      const openPool = mainAnimals.filter(a => !a.nightOnly || isNightMood());
+      if (openPool.length) spawnAnimal(pickWeighted(openPool), { inFrame: true });
     } else {
       spawnEvent(undefined, { inFrame: true });
       eventCooldown = rand(28, 45);
@@ -4448,7 +4615,7 @@
   }
 
   function spawn() {
-    const ground = creatures.filter(c => !c.fly && !c.binocularOnly);
+    const ground = creatures.filter(c => !c.fly && !c.binocularOnly && c.kind !== 'firefly');
     const predatorHere = creatures.some(c => c.predator);
 
     // Special events start when the forest is clear and the event cooldown has passed
@@ -4467,7 +4634,8 @@
     // Tick anti-repeat dampeners once per spawn attempt that actually rolls a species
     recentCommons = recentCommons.map(r => ({ name: r.name, left: r.left - 1 })).filter(r => r.left > 0);
     const dampened = new Set(recentCommons.map(r => r.name));
-    const weighted = mainAnimals.map(item => {
+    const night = isNightMood();
+    const weighted = mainAnimals.filter(item => !item.nightOnly || night).map(item => {
       if (item.rarity === 'Common' && dampened.has(item.name)) {
         return { ...item, weight: item.weight * 0.12 };
       }
@@ -4523,12 +4691,15 @@
   }
 
   // Paints the forest once. throughLens = the magnified view inside the binoculars, where small wildlife shows up.
+  let drawingLens = false;
   function drawScene(t, throughLens) {
+    drawingLens = !!throughLens;
     drawBackground(t, throughLens);
     const show = a => !a.binocularOnly || throughLens || testMode;
     for (const a of creatures) {
-      // The snag is drawn in front of ground animals, then the bird is put back on the limb
-      if (a.onSnag || !show(a)) continue;
+      // The snag is drawn in front of ground animals, then the bird is put back on the limb.
+      // Fireflies are drawn after the night wash so the blink stays a small bright dot.
+      if (a.kind === 'firefly' || a.onSnag || !show(a)) continue;
       drawAnimal(a, t);
     }
     if (w > 0 && h > 0) drawSnagAbove(ctx, snagLayout());
@@ -4536,18 +4707,32 @@
       if (a.onSnag && show(a)) drawAnimal(a, t);
     }
     drawForegroundFoliage(t);
-    const pal = lightingState().palette;
-    if (pal.wash) {
+    const look = lightingState();
+    const pal = look.palette;
+    if (look.mood === 'night') {
+      const wash = ctx.createLinearGradient(0, 0, 0, h);
+      wash.addColorStop(0, 'rgba(4,10,22,0.04)');
+      wash.addColorStop(0.28, 'rgba(4,10,22,0.16)');
+      wash.addColorStop(1, 'rgba(4,10,22,0.42)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, w, h);
+    } else if (pal.wash) {
       ctx.fillStyle = pal.wash;
       ctx.fillRect(0, 0, w, h);
     }
-    if (pal.vignette) {
+    if (pal.vignette && look.mood !== 'night') {
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.42, h * 0.12, w * 0.5, h * 0.45, h * 0.85);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
       vig.addColorStop(1, 'rgba(0,0,0,' + pal.vignette + ')');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
     }
+    if (window.WildlifeFireflies) {
+      for (const a of creatures) {
+        if (a.kind === 'firefly') window.WildlifeFireflies.draw(ctx, a, t, drawingLens);
+      }
+    }
+    drawingLens = false;
   }
 
   // Dark barrel, soft edge falloff, and a glint of glass around the binocular view

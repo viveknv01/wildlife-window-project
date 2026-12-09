@@ -36,6 +36,7 @@ The prototype includes these species and variants. Index `i` matches the array o
 | 27 | Bonnet macaque | Common | Troop of 3–6 · about 70% on the ground, 30% in the canopy |
 | 28 | Nilgiri langur | Rare | Troop of 2–4 · about 35% on the ground, 65% in the canopy |
 | 29 | Hanuman langur | Very rare | Troop of 2–5 · about 40% on the ground, 60% in the canopy |
+| 30 | Firefly | Common | Night only · 4–8 blinking dots, low in the clearing. A little larger through binoculars or the camera. Does not flee |
 
 Tiger, Leopard, Black Leopard, and Wild Dog are predators (`predator: true`).
 
@@ -82,6 +83,7 @@ Occasionally, when the clearing is quiet, a weighted rare event can occur instea
 | 11 | Canopy leaps | Common | Monkeys hop between branches of one tree, then sit. Bodies show through binoculars or the camera; the crown rustles with the naked eye |
 | 12 | Relaxed clearing | Common | Deer, monkeys (ground and/or branch), and a peacock idle together. Sometimes a boar or a gaur joins them |
 | 13 | Calm clearing startled | Very rare | The same calm mix, then a tiger or leopard walks in and prey run. Branch monkeys stay |
+| 14 | Fireflies drifting | Rare | Night only · a loose group of about 18–25 blinking dots drifts slowly. They do not flee |
 
 The pack hunt can also start while prey animals are already in the clearing. The other events only start when the clearing is empty. A drink-and-climb monkey encounter is not in this version.
 
@@ -94,7 +96,8 @@ Animals walk in from the left, the right, or up out of the foreground vegetation
 - **Linger (about 65% of ground animals):** walk to a spot in the clearing and spend time there grazing, drinking at the pool, sitting, resting, standing, or strolling, then leave by either side or down into the vegetation. Herds leave together. Newcomers often settle near animals that are already there.
 - **Pass through (about 35%):** walk straight across the clearing, drifting a little nearer or deeper, and leave on the other side.
 - **Birds:** hornbills and ibis fly across the canopy.
-- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, and branch monkeys stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
+- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, branch monkeys, and fireflies stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
+- **Fireflies:** only while the window mood is night. They are blinking dots (no body), a little larger through binoculars or the camera, and they do not count toward gatherings. Drawing and drift live in `js/fireflies.js`.
 - **Names:** a walk-in shows an atmosphere hint first. The species or event name appears once the lead animal is fully inside the window, not while it is still off the edge. Branch monkeys stay unnamed until they are fully inside the binoculars or the camera frame. Curtain openings and the test gallery may show the name at once.
 
 ### Gatherings

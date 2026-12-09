@@ -18,6 +18,7 @@ index.html
    ├── css/style.css
    ├── js/settings.js       # UI preferences (curtains, capture, lighting, night)
    ├── js/daylight.js       # live clock, ?time= override, mood palettes
+   ├── js/fireflies.js      # night blinking dots and the slow firefly group
    ├── js/water-optics.js   # optics-only pool leaves and surface ripples
    └── js/game.js
          ├── animal definitions and rarity weights
@@ -35,6 +36,7 @@ index.html
 - `css/style.css` handles desktop/mobile layout and presentation.
 - `js/settings.js` reads and writes UI preferences only (curtains, camera capture sharpness, real-time lighting, night).
 - `js/daylight.js` owns the live clock, optional `?time=HH:MM` override, mood buckets, and palettes. `js/game.js` paints sky, sun, haze, shafts, and a soft wash from that palette.
+- `js/fireflies.js` moves and draws night fireflies. `js/game.js` spawns them and keeps them out of predator flight and gatherings.
 - `js/water-optics.js` draws the close-look pool leaves and surface ripples. `js/game.js` ticks them and shows them only in the magnified binoculars or camera pass.
 - `js/game.js` currently contains the animal definitions, weighted selection, opening reveal, spawn timing, drawing functions, animation loop, binoculars, and capture behaviour.
 - The canvas is resized to its displayed dimensions and uses a capped device pixel ratio.

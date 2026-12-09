@@ -4,7 +4,8 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 09/12/2026
 
-- Darkened night through the window so the clearing sits in low visibility, with a faint moon and deep shadow at the edges.
+- Added night fireflies as small blinking dots, a little larger through the binoculars, plus a rare slow group that does not flee.
+- Set the night moon and pool reflection behind the trees and the snag, with a real gap in the canopy.
 - Replaced the fake 08:15 clock with the player’s real local time in the header.
 - Let the window sky and light follow morning, midday, afternoon, and evening when Real-time window lighting is on.
 - Added Night through the window (off by default) and a lighting kill switch that keeps the live clock with the original morning look.

@@ -54,7 +54,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
   - Moon phase tinting night color
   - Night animals / optics-only night wildlife
   - Fully dark night option and softer moonlight option
-  - Very rare: many fireflies moving across the clearing
+  - [x] Fireflies: common blinking dots at night, plus a rare slow group. A larger, rarer cloud can still come later
   - Owl: only findable with torch and/or binoculars (night analogue of binoculars-only wildlife)
   - Night binoculars: area outside the lens is fully black (stronger than daytime dimming)
 - [ ] Weather variation
