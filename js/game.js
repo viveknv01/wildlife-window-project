@@ -37,26 +37,26 @@
     { name: 'Wild Dog', kind: 'wildDog', predator: true, rarity: 'Rare', weight: 3, scale: 0.9, color: '#b5562b', group: [2, 4] },
     { name: 'Indian hare', kind: 'rabbit', rarity: 'Common', weight: 10, scale: 0.8, color: '#9a7b58', group: [1, 2] },
     // Small wildlife: too small to make out with the naked eye, only drawn through binoculars or the camera (binocularOnly)
-    { name: 'Jungle babbler', kind: 'smallBird', sub: 'babbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 9, scale: 0.75, speedMul: 0.9, color: '#8a7d6c', group: [2, 4] },
+    { name: 'Jungle babbler', kind: 'smallBird', sub: 'babbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 9, scale: 0.48, speedMul: 0.9, color: '#8a7d6c', group: [2, 4] },
     { name: 'Indian grey mongoose', kind: 'mongoose', binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.6, speedMul: 1.5, color: '#8b8475' },
-    { name: 'Indian pitta', kind: 'smallBird', sub: 'pitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.5, scale: 0.7, speedMul: 0.9, color: '#4f8a4a' },
+    { name: 'Indian pitta', kind: 'smallBird', sub: 'pitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.5, scale: 0.46, speedMul: 0.9, color: '#4f8a4a' },
     { name: 'Malabar giant squirrel', kind: 'squirrel', binocularOnly: true, perch: true, rarity: 'Uncommon', weight: 4, scale: 0.7, color: '#c45a2a' },
     { name: 'Indian muntjac', kind: 'deer', sub: 'muntjac', rarity: 'Uncommon', weight: 8, scale: 0.8, color: '#7a4528', group: [1, 2] },
     { name: 'Ruddy mongoose', kind: 'mongoose', binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 0.62, speedMul: 1.4, color: '#b65a32' },
-    { name: 'Large grey babbler', kind: 'smallBird', sub: 'greyBabbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 6, scale: 0.86, speedMul: 0.85, color: '#8a8d90', group: [2, 4] },
-    { name: 'Hooded pitta', kind: 'smallBird', sub: 'hoodedPitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.2, scale: 0.72, speedMul: 0.9, color: '#2f8a46' },
-    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, dayOnly: true, rarity: 'Uncommon', weight: 3.5, scale: 0.72, color: '#b86a32' },
+    { name: 'Large grey babbler', kind: 'smallBird', sub: 'greyBabbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 6, scale: 0.52, speedMul: 0.85, color: '#8a8d90', group: [2, 4] },
+    { name: 'Hooded pitta', kind: 'smallBird', sub: 'hoodedPitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.2, scale: 0.46, speedMul: 0.9, color: '#2f8a46' },
+    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, dayOnly: true, rarity: 'Uncommon', weight: 3.5, scale: 0.5, color: '#b86a32' },
     // Monkeys: habitat is chosen per visit (ground or branch). Branch instances are optics-only.
     { name: 'Bonnet macaque', kind: 'monkey', sub: 'bonnet', rarity: 'Common', weight: 14, scale: 0.78, color: '#b08a5a', group: [3, 6], groundChance: 0.70 },
     { name: 'Nilgiri langur', kind: 'monkey', sub: 'nilgiri', rarity: 'Rare', weight: 3.5, scale: 0.82, color: '#2c2a28', group: [2, 4], groundChance: 0.35 },
     { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 },
     { name: 'Firefly', kind: 'firefly', nightOnly: true, rarity: 'Common', weight: 26, scale: 1, color: '#dce7a4', group: [4, 8] },
-    { name: 'Spotted owlet', kind: 'owl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.82, color: '#8a7a5c' },
+    { name: 'Spotted owlet', kind: 'owl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.55, color: '#8a7a5c' },
     { name: 'Indian porcupine', kind: 'porcupine', nightOnly: true, rarity: 'Common', weight: 22, scale: 0.92, color: '#3e342c', group: [1, 3] },
-    { name: 'Brown fish owl', kind: 'owl', sub: 'fishOwl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 1.14, color: '#5a4332' },
-    { name: 'Common kingfisher', kind: 'kingfisher', sub: 'common', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Common', weight: 7, scale: 0.68, color: '#1e7fa8' },
-    { name: 'Pied kingfisher', kind: 'kingfisher', sub: 'pied', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Uncommon', weight: 4.5, scale: 0.82, color: '#e6ecf0' },
-    { name: 'Little cormorant', kind: 'cormorant', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, silhouette: true, rarity: 'Common', weight: 6, scale: 0.94, color: '#1b2022' }
+    { name: 'Brown fish owl', kind: 'owl', sub: 'fishOwl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 0.88, color: '#5a4332' },
+    { name: 'Common kingfisher', kind: 'kingfisher', sub: 'common', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Common', weight: 7, scale: 0.48, color: '#1e7fa8' },
+    { name: 'Pied kingfisher', kind: 'kingfisher', sub: 'pied', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Uncommon', weight: 4.5, scale: 0.56, color: '#e6ecf0' },
+    { name: 'Little cormorant', kind: 'cormorant', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, silhouette: true, rarity: 'Common', weight: 6, scale: 0.72, color: '#1b2022' }
   ];
   // hide: true drops a species from spawn and the test gallery. Larger animals use the regular table; small wildlife has its own quiet schedule.
   const playable = animals.filter(a => !a.hide);
@@ -1529,6 +1529,7 @@
       ctx.fill();
     }
     if (!throughLens) drawCrownRustle(t);
+    if (!throughLens) drawFishingHint(t);
   }
 
   // Leaves stirring around a monkey in the canopy. No silhouette — motion only.
@@ -1568,6 +1569,50 @@
         for (const [x, y, rx, ry, ang] of groups[gi]) ell(x, y, rx, ry, ang);
         ctx.fill();
       });
+      ctx.restore();
+    }
+  }
+
+  // Motion on the pool while a kingfisher fishes. No bird — splash only, like the canopy rustle.
+  function drawFishingHint(t) {
+    for (const c of creatures) {
+      if (c.gone || c.kind !== 'kingfisher') continue;
+      const wx = c.waterX, wy = c.waterY;
+      if (wx == null || wy == null) continue;
+      const airborne = c.fishPhase === 'toHover' || c.fishPhase === 'hover'
+        || c.fishPhase === 'dive' || c.fishPhase === 'return';
+      const splashAge = c.splashAt == null ? 99 : elapsed - c.splashAt;
+      if (!airborne && splashAge > 1.6) continue;
+      ctx.save();
+      if (airborne && (c.fishPhase === 'hover' || c.fishPhase === 'toHover')) {
+        const pulse = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3.2 + c.phase));
+        ctx.strokeStyle = 'rgba(210,230,225,' + (0.18 * pulse) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 10 + pulse * 4, 4.2 + pulse * 1.4, 0, 0, TAU);
+        ctx.stroke();
+      }
+      if (splashAge < 1.6) {
+        const u = splashAge / 1.6;
+        const fade = 1 - u;
+        ctx.strokeStyle = 'rgba(230,245,240,' + (0.42 * fade) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 8 + u * 22, 3.2 + u * 9, 0, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(180,210,205,' + (0.28 * fade) + ')';
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 5 + u * 14, 2 + u * 6, 0, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(245,252,250,' + (0.5 * fade) + ')';
+        ctx.beginPath();
+        for (let k = 0; k < 7; k++) {
+          const ang = -1.15 + k * 0.38;
+          const lift = (1 - u) * (9 + hash(c.phase + k + 3) * 7);
+          disc(ctx, wx + Math.cos(ang) * (4 + u * 8), wy - lift, 1.1 * fade);
+        }
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -4827,6 +4872,12 @@
     if (text) $('messageText').textContent = text;
   }
 
+  function noteFishingHint() {
+    if (opticsOn() || testMode) return;
+    $('sightingHint').textContent = 'A splash at the pool';
+    $('messageText').textContent = 'Something just broke the water near the snag.';
+  }
+
   function announceReady(a) {
     if (!a || a.gone) return false;
     if (a.state === 'act') return true;
@@ -4978,6 +5029,7 @@
           a.onSnag = false;
           a.dir = a.waterX >= a.x ? 1 : -1;
         }
+        noteFishingHint();
       }
     } else if (a.fishPhase === 'toHover') {
       a.onSnag = false;
@@ -5011,10 +5063,12 @@
         a.y = a.waterY;
         a.hasFish = true;
         a.eatFishTimer = 0;
+        a.splashAt = elapsed;
         if (window.WildlifeWaterOptics) {
           window.WildlifeWaterOptics.noteDrink(a.waterX, a.waterY, waterOpticsEnv());
         }
         a.fishPhase = 'return';
+        noteFishingHint();
       } else {
         a.x += (dx / d) * step;
         a.y += (dy / d) * step;
@@ -5883,7 +5937,9 @@
     const link = document.createElement('a');
     link.download = captureFileName(fileLabel);
     link.href = camera ? captureViewfinderDataURL() : sceneCtx.canvas.toDataURL('image/png');
+    if (fullView) fullViewCaptureHold = performance.now() + 2200;
     link.click();
+    if (fullView) requestFullViewFullscreen();
 
     if (eventShot) {
       showToast('Captured Event: ' + activeEvent.name + ' · ' + activeEvent.rarity);
@@ -6083,6 +6139,7 @@
   let fullView = false;
   let fullViewUsesFullscreen = false;
   let fullViewChromeTimer = 0;
+  let fullViewCaptureHold = 0;
   const FULLVIEW_CHROME_MS = 3200;
 
   function isLandscape() {
@@ -6136,20 +6193,24 @@
     resizeAfterFullView();
   }
 
+  function requestFullViewFullscreen() {
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!request) return Promise.resolve();
+    if (document.fullscreenElement || document.webkitFullscreenElement) return Promise.resolve();
+    try {
+      return Promise.resolve(request.call(root)).catch(() => {});
+    } catch (err) {
+      return Promise.resolve();
+    }
+  }
+
   function enterFullView() {
     if (fullView) return;
     fullView = true;
     document.documentElement.classList.add('fullview');
     hideFullViewChrome();
-    const root = document.documentElement;
-    const request = root.requestFullscreen || root.webkitRequestFullscreen;
-    let pending = Promise.resolve();
-    if (request) {
-      try {
-        pending = Promise.resolve(request.call(root)).catch(() => {});
-      } catch (err) { /* this browser will not go fullscreen from the page */ }
-    }
-    pending
+    requestFullViewFullscreen()
       .then(() => {
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
           return screen.orientation.lock('landscape').catch(() => {});
@@ -6166,8 +6227,18 @@
 
   function onFullscreenChange() {
     const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (fullView && !active && performance.now() < fullViewCaptureHold) {
+      requestFullViewFullscreen().then(() => {
+        fullViewUsesFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        resizeAfterFullView();
+      });
+      return;
+    }
     if (fullView && fullViewUsesFullscreen && !active) leaveFullView();
-    else requestAnimationFrame(resize);
+    else {
+      if (fullView && active) fullViewUsesFullscreen = true;
+      requestAnimationFrame(resize);
+    }
   }
 
   $('fullviewOpen').addEventListener('click', enterFullView);
