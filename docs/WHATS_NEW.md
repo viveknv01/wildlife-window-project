@@ -4,6 +4,7 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 11/12/2026
 
+- Added a Refresh icon in the top-right of Full view. It appears with the other film buttons after a touch, and it opens a new look through the window without leaving Full view.
 - Kept Full view on after a snapshot; a photo download no longer returns the page chrome.
 - Made babblers, pittas, the thrush, owls, kingfishers, and the cormorant smaller through the binoculars and the camera.
 - Added a pool splash you can see from the window when a kingfisher is fishing, with the hint “A splash at the pool”.

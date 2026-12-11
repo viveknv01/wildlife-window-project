@@ -67,13 +67,14 @@ button.fullview-open{display:none}
 .fullview-zoom[hidden]{display:none}
 .fullview-zoom-btn{width:34px;height:32px;padding:0;border:0;background:transparent}
 #fullviewZoomLabel{min-width:36px;text-align:center;font:700 11px var(--font-ui);color:#d5bd83}
-html:not(.fullview) .fullview-bar{display:none}
+html:not(.fullview) .fullview-bar,html:not(.fullview) .fullview-refresh{display:none}
+.fullview-refresh{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:6;width:40px;height:40px;padding:0;opacity:0;pointer-events:none;transition:opacity .28s ease}
 html.fullview,html.fullview body{overflow:hidden;height:100%;width:100%;overscroll-behavior:none}
 html.fullview body{position:fixed;inset:0}
 html.fullview .app{padding:0;width:100%;height:100%;gap:0}
 html.fullview .topbar,html.fullview .control-panel,html.fullview .footer,html.fullview .scene-hud{display:none}
 html.fullview .scene-wrap{position:fixed;inset:0;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;z-index:20}
 html.fullview #scene{touch-action:none}
-html.fullview .fullview-bar.shown{opacity:1}
-html.fullview .fullview-bar.shown .fullview-btn,html.fullview .fullview-bar.shown .fullview-zoom{pointer-events:auto}
+html.fullview .fullview-bar.shown,html.fullview .fullview-refresh.shown{opacity:1}
+html.fullview .fullview-bar.shown .fullview-btn,html.fullview .fullview-bar.shown .fullview-zoom,html.fullview .fullview-refresh.shown{pointer-events:auto}
 html.fullview .toast{bottom:calc(78px + env(safe-area-inset-bottom));white-space:normal;text-align:center;max-width:calc(100% - 32px)}

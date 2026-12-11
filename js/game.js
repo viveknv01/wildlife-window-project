@@ -6146,20 +6146,23 @@
     return window.innerWidth > window.innerHeight;
   }
 
+  function setFullViewChrome(on) {
+    ['fullviewBar', 'fullviewRefresh'].forEach(id => {
+      const el = $(id);
+      el.classList.toggle('shown', on);
+      el.inert = !on;
+      el.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+  }
+
   function hideFullViewChrome() {
-    const bar = $('fullviewBar');
-    bar.classList.remove('shown');
-    bar.inert = true;
-    bar.setAttribute('aria-hidden', 'true');
+    setFullViewChrome(false);
     clearTimeout(fullViewChromeTimer);
   }
 
   function showFullViewChrome() {
     if (!fullView) return;
-    const bar = $('fullviewBar');
-    bar.classList.add('shown');
-    bar.inert = false;
-    bar.setAttribute('aria-hidden', 'false');
+    setFullViewChrome(true);
     clearTimeout(fullViewChromeTimer);
   }
 
@@ -6241,8 +6244,21 @@
     }
   }
 
+  function refreshFullView() {
+    if (!fullView) return;
+    hideFullViewChrome();
+    if (testMode) {
+      showGalleryItem();
+      resizeAfterFullView();
+      return;
+    }
+    refreshWindowForTime();
+    resizeAfterFullView();
+  }
+
   $('fullviewOpen').addEventListener('click', enterFullView);
   $('fullviewClose').addEventListener('click', leaveFullView);
+  $('fullviewRefresh').addEventListener('click', refreshFullView);
   $('fullviewBinoculars').addEventListener('click', () => { if (!curtainsClosed) setBinoculars(!binoculars); });
   $('fullviewCamera').addEventListener('click', () => { if (!curtainsClosed) setCamera(!camera); });
   $('fullviewZoomIn').addEventListener('click', () => { if (!curtainsClosed && camera) stepCameraZoom(1); });
@@ -6258,7 +6274,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && fullView) leaveFullView(); });
   document.addEventListener('touchmove', e => {
     if (!fullView) return;
-    if (e.target.closest && e.target.closest('#fullviewBar')) return;
+    if (e.target.closest && (e.target.closest('#fullviewBar') || e.target.closest('#fullviewRefresh'))) return;
     e.preventDefault();
   }, { passive: false });
 
