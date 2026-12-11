@@ -5971,9 +5971,21 @@
     wrap.classList.toggle('binoc', binoculars);
     wrap.classList.toggle('camera', camera);
     const z = CAMERA_ZOOMS[cameraZoomIndex];
+    const zoomAtMin = cameraZoomIndex <= 0;
+    const zoomAtMax = cameraZoomIndex >= CAMERA_ZOOMS.length - 1;
     $('zoomLabel').textContent = z.toFixed(1) + '×';
-    $('zoomOut').disabled = cameraZoomIndex <= 0;
-    $('zoomIn').disabled = cameraZoomIndex >= CAMERA_ZOOMS.length - 1;
+    $('zoomOut').disabled = zoomAtMin;
+    $('zoomIn').disabled = zoomAtMax;
+    $('fullviewBinoculars').classList.toggle('active', binoculars);
+    $('fullviewBinoculars').setAttribute('aria-pressed', binoculars ? 'true' : 'false');
+    $('fullviewBinoculars').setAttribute('aria-label', binoculars ? 'Lower binoculars' : 'Binoculars');
+    $('fullviewCamera').classList.toggle('active', camera);
+    $('fullviewCamera').setAttribute('aria-pressed', camera ? 'true' : 'false');
+    $('fullviewCamera').setAttribute('aria-label', camera ? 'Lower camera' : 'Camera');
+    $('fullviewZoom').hidden = !camera;
+    $('fullviewZoomLabel').textContent = z.toFixed(1) + '×';
+    $('fullviewZoomOut').disabled = zoomAtMin;
+    $('fullviewZoomIn').disabled = zoomAtMax;
   }
 
   function setBinoculars(on) {
@@ -6060,7 +6072,124 @@
     $('zoomIn').disabled = locked || cameraZoomIndex >= CAMERA_ZOOMS.length - 1;
     $('zoomOut').disabled = locked || cameraZoomIndex <= 0;
     $('capture').disabled = locked;
+    $('fullviewBinoculars').disabled = locked;
+    $('fullviewCamera').disabled = locked;
+    $('fullviewZoomIn').disabled = locked || cameraZoomIndex >= CAMERA_ZOOMS.length - 1;
+    $('fullviewZoomOut').disabled = locked || cameraZoomIndex <= 0;
+    $('fullviewCapture').disabled = locked;
   }
+
+  // Mobile film view: the window fills the screen. Controls stay hidden until the picture is touched.
+  let fullView = false;
+  let fullViewUsesFullscreen = false;
+  let fullViewChromeTimer = 0;
+  const FULLVIEW_CHROME_MS = 3200;
+
+  function isLandscape() {
+    return window.innerWidth > window.innerHeight;
+  }
+
+  function hideFullViewChrome() {
+    const bar = $('fullviewBar');
+    bar.classList.remove('shown');
+    bar.inert = true;
+    bar.setAttribute('aria-hidden', 'true');
+    clearTimeout(fullViewChromeTimer);
+  }
+
+  function showFullViewChrome() {
+    if (!fullView) return;
+    const bar = $('fullviewBar');
+    bar.classList.add('shown');
+    bar.inert = false;
+    bar.setAttribute('aria-hidden', 'false');
+    clearTimeout(fullViewChromeTimer);
+  }
+
+  function scheduleHideFullViewChrome() {
+    if (!fullView) return;
+    clearTimeout(fullViewChromeTimer);
+    fullViewChromeTimer = setTimeout(hideFullViewChrome, FULLVIEW_CHROME_MS);
+  }
+
+  function resizeAfterFullView() {
+    requestAnimationFrame(resize);
+    setTimeout(resize, 280);
+  }
+
+  function leaveFullView() {
+    if (!fullView) return;
+    fullView = false;
+    const wasFullscreen = fullViewUsesFullscreen;
+    fullViewUsesFullscreen = false;
+    document.documentElement.classList.remove('fullview');
+    hideFullViewChrome();
+    const active = document.fullscreenElement || document.webkitFullscreenElement;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (wasFullscreen && active && exit) Promise.resolve(exit.call(document)).catch(() => {});
+    try {
+      if (screen.orientation && screen.orientation.unlock) {
+        const unlocked = screen.orientation.unlock();
+        if (unlocked && typeof unlocked.catch === 'function') unlocked.catch(() => {});
+      }
+    } catch (err) { /* already unlocked, or the browser will not allow it */ }
+    resizeAfterFullView();
+  }
+
+  function enterFullView() {
+    if (fullView) return;
+    fullView = true;
+    document.documentElement.classList.add('fullview');
+    hideFullViewChrome();
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    let pending = Promise.resolve();
+    if (request) {
+      try {
+        pending = Promise.resolve(request.call(root)).catch(() => {});
+      } catch (err) { /* this browser will not go fullscreen from the page */ }
+    }
+    pending
+      .then(() => {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          return screen.orientation.lock('landscape').catch(() => {});
+        }
+      })
+      .then(() => {
+        fullViewUsesFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        showToast(isLandscape()
+          ? 'Touch the picture for controls'
+          : 'Turn sideways · touch for controls');
+        resizeAfterFullView();
+      });
+  }
+
+  function onFullscreenChange() {
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (fullView && fullViewUsesFullscreen && !active) leaveFullView();
+    else requestAnimationFrame(resize);
+  }
+
+  $('fullviewOpen').addEventListener('click', enterFullView);
+  $('fullviewClose').addEventListener('click', leaveFullView);
+  $('fullviewBinoculars').addEventListener('click', () => { if (!curtainsClosed) setBinoculars(!binoculars); });
+  $('fullviewCamera').addEventListener('click', () => { if (!curtainsClosed) setCamera(!camera); });
+  $('fullviewZoomIn').addEventListener('click', () => { if (!curtainsClosed && camera) stepCameraZoom(1); });
+  $('fullviewZoomOut').addEventListener('click', () => { if (!curtainsClosed && camera) stepCameraZoom(-1); });
+  $('fullviewCapture').addEventListener('click', () => { if (!curtainsClosed) capture(); });
+  sceneWrap.addEventListener('pointerdown', () => { if (fullView) showFullViewChrome(); });
+  window.addEventListener('pointerup', () => { if (fullView) scheduleHideFullViewChrome(); });
+  window.addEventListener('pointercancel', () => { if (fullView) scheduleHideFullViewChrome(); });
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+  window.addEventListener('orientationchange', resizeAfterFullView);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (fullView) resize(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fullView) leaveFullView(); });
+  document.addEventListener('touchmove', e => {
+    if (!fullView) return;
+    if (e.target.closest && e.target.closest('#fullviewBar')) return;
+    e.preventDefault();
+  }, { passive: false });
 
   let curtainGen = 0;
 
