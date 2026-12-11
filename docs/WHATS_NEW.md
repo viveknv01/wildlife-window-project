@@ -4,6 +4,9 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 11/12/2026
 
+- Kept Full view on after a snapshot; a photo download no longer returns the page chrome.
+- Made babblers, pittas, the thrush, owls, kingfishers, and the cormorant smaller through the binoculars and the camera.
+- Added a pool splash you can see from the window when a kingfisher is fishing, with the hint “A splash at the pool”.
 - Added a mobile Full view that fills the screen like a film. Binoculars, camera, capture, and close appear only after a touch, then fade.
 - Added a Control time setting, off by default. When it is on, tapping the clock sets the window time for this visit.
 - Opening a fresh window when that time changes, so the clearing matches the new hour.

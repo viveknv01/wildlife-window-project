@@ -44,6 +44,8 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Optics-only pool details: drifting leaves and surface ripples through binoculars or the camera, including drink rings at the bank
 - [x] Species head/neck drop for gaur, elephant, and tiger drink/graze (deer already had this)
 - [x] Distinct babbler / pitta / thrush optics silhouettes (crest, stance, bill)
+- [x] Smaller optics birds, owls, kingfishers, and cormorant through the lens
+- [x] Kingfisher fishing splash visible from the window (bird stays optics-only), with “A splash at the pool”
 - [x] Uneven midground tree spacing and a secondary rock-shelf landmark by the pool
 - [x] Soft anti-repeat dampening for common species across one or two spawn cycles
 - [ ] Improve performance on lower-end phones
