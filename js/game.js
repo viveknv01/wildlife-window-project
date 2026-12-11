@@ -5426,9 +5426,12 @@
   function openingReveal() {
     const roll = Math.random();
     if (roll < 0.40) {
+      const night = isNightMood();
       $('sightingHint').textContent = 'Listen to the forest';
-      $('messageTitle').textContent = 'The forest is waking up';
-      $('messageText').textContent = 'You drew the curtains on a quiet clearing. Stay a while.';
+      $('messageTitle').textContent = night ? 'The night is quiet' : 'The forest is waking up';
+      $('messageText').textContent = night
+        ? 'You drew the curtains on a quiet night. Stay a while.'
+        : 'You drew the curtains on a quiet clearing. Stay a while.';
     } else if (roll < 0.88) {
       const openPool = mainAnimals.filter(a => timeOk(a));
       if (openPool.length) spawnAnimal(pickWeighted(openPool), { inFrame: true });
@@ -6059,9 +6062,13 @@
     $('capture').disabled = locked;
   }
 
+  let curtainGen = 0;
+
   function openCurtains(skip) {
+    const gen = ++curtainGen;
     const curtain = $('curtain');
     const finish = () => {
+      if (gen !== curtainGen) return;
       curtainsClosed = false;
       curtain.setAttribute('aria-hidden', 'true');
       setControlsLocked(false);
@@ -6075,12 +6082,13 @@
     const done = ev => {
       if (ev && ev.propertyName && ev.propertyName !== 'transform') return;
       curtain.removeEventListener('transitionend', done);
+      if (gen !== curtainGen) return;
       finish();
     };
     curtain.addEventListener('transitionend', done);
     sceneWrap.classList.add('curtains-open');
     // If the transition never fires, still unlock the window
-    setTimeout(() => { if (curtainsClosed) done(); }, 1600);
+    setTimeout(() => { if (gen === curtainGen && curtainsClosed) done(); }, 1600);
   }
 
   const settingsBtn = $('settingsBtn');
@@ -6125,14 +6133,67 @@
     clockBtn.setAttribute('aria-expanded', 'false');
   }
 
+  function clockMinutes() {
+    const dl = window.WildlifeDaylight;
+    const d = dl && dl.getClockDate ? dl.getClockDate() : new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+
+  function replayCurtains() {
+    const curtain = $('curtain');
+    curtainsClosed = true;
+    setControlsLocked(true);
+    curtain.setAttribute('aria-hidden', 'false');
+    sceneWrap.classList.add('curtains-skip');
+    sceneWrap.classList.remove('curtains-open');
+    void sceneWrap.offsetWidth;
+    sceneWrap.classList.remove('curtains-skip');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (curtainsClosed) openCurtains(false);
+    }));
+  }
+
+  // A new clock time is a new look through the window: clear the clearing and open again.
+  function refreshWindowForTime() {
+    if (testMode) {
+      syncDaylightLook();
+      return;
+    }
+    binoculars = false;
+    camera = false;
+    lensFind = null;
+    setAim(w / 2, h / 2);
+    syncOpticsUi();
+    const toast = $('toast');
+    if (toast) toast.classList.remove('show');
+    clearTimeout(toastTimer);
+    creatures = [];
+    activeEvent = null;
+    recentCommons = [];
+    gatherTier = 0;
+    emptyFor = 0;
+    eventCooldown = 0;
+    syncDaylightLook();
+    openingReveal();
+    replayCurtains();
+  }
+
+  function withClockChange(mutate) {
+    const before = clockMinutes();
+    mutate();
+    if (clockMinutes() !== before) refreshWindowForTime();
+    else syncDaylightLook();
+  }
+
   function syncClockControl() {
     const on = settingsApi.getControlTime();
-    const dl = window.WildlifeDaylight;
-    if (dl && dl.setControlTimeEnabled) dl.setControlTimeEnabled(on);
+    withClockChange(() => {
+      const dl = window.WildlifeDaylight;
+      if (dl && dl.setControlTimeEnabled) dl.setControlTimeEnabled(on);
+    });
     clockBtn.disabled = !on;
     clockBtn.title = on ? 'Set the time' : '';
     if (!on) closeTimePicker();
-    syncDaylightLook();
   }
 
   function openTimePicker() {
@@ -6149,9 +6210,11 @@
     const match = /^(\d{1,2}):(\d{2})/.exec(timePickerInput.value || '');
     if (!match) return;
     const dl = window.WildlifeDaylight;
-    if (!dl || !dl.setPlayerTime || !dl.setPlayerTime(match[1], match[2])) return;
+    if (!dl || !dl.setPlayerTime) return;
+    let applied = false;
+    withClockChange(() => { applied = !!dl.setPlayerTime(match[1], match[2]); });
+    if (!applied) return;
     closeTimePicker();
-    syncDaylightLook();
   }
 
   clockBtn.addEventListener('click', () => {
@@ -6162,9 +6225,8 @@
   $('timePickerSet').addEventListener('click', applyPickedTime);
   $('timePickerNow').addEventListener('click', () => {
     const dl = window.WildlifeDaylight;
-    if (dl && dl.clearPlayerTime) dl.clearPlayerTime();
+    withClockChange(() => { if (dl && dl.clearPlayerTime) dl.clearPlayerTime(); });
     closeTimePicker();
-    syncDaylightLook();
   });
   timePickerInput.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
