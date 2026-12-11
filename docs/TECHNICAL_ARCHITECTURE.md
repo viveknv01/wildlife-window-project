@@ -16,8 +16,8 @@ No build step or backend is required.
 ```text
 index.html
    ├── css/style.css
-   ├── js/settings.js       # UI preferences (curtains, capture, lighting, night)
-   ├── js/daylight.js       # live clock, ?time= override, mood palettes
+   ├── js/settings.js       # UI preferences (curtains, capture, lighting, night, control time)
+   ├── js/daylight.js       # live clock, ?time= override, session time, mood palettes
    ├── js/sky-effects.js    # drifting day clouds and denser night stars
    ├── js/fireflies.js      # night blinking dots and the slow firefly group
    ├── js/water-optics.js   # optics-only pool leaves and surface ripples
@@ -35,8 +35,8 @@ index.html
 
 - `index.html` contains the page shell, status labels, scene canvas, and controls.
 - `css/style.css` handles desktop/mobile layout and presentation.
-- `js/settings.js` reads and writes UI preferences only (curtains, camera capture sharpness, real-time lighting, night).
-- `js/daylight.js` owns the live clock, optional `?time=HH:MM` override, mood buckets, and palettes. `js/game.js` paints sky, sun, haze, shafts, and a soft wash from that palette.
+- `js/settings.js` reads and writes UI preferences only (curtains, camera capture sharpness, real-time lighting, night, and whether the clock can be set).
+- `js/daylight.js` owns the live clock, optional `?time=HH:MM` override, the visit-only time picked from the clock, mood buckets, and palettes. `js/game.js` paints sky, sun, haze, shafts, and a soft wash from that palette.
 - `js/sky-effects.js` draws soft drifting day clouds and denser night stars (with a light twinkle). `js/game.js` caches sky and forest separately so clouds sit between them.
 - `js/fireflies.js` moves and draws night fireflies. `js/game.js` spawns them and keeps them out of predator flight and gatherings.
 - `js/water-optics.js` draws the close-look pool leaves and surface ripples. `js/game.js` ticks them and shows them only in the magnified binoculars or camera pass.
@@ -57,7 +57,7 @@ Do not split files just for the sake of abstraction. Keep the current small prot
 
 ## Privacy and storage
 
-The application must not save player records (sightings, captures, history, or profiles). UI preferences may be stored in `localStorage`: `ww_always_curtain_raised` and `ww_camera_hq_capture` (both default off), and `ww_realtime_lighting` and `ww_night_enabled` (both default on; store `0` when off). Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
+The application must not save player records (sightings, captures, history, or profiles). UI preferences may be stored in `localStorage`: `ww_always_curtain_raised`, `ww_camera_hq_capture`, and `ww_control_time` (all default off), and `ww_realtime_lighting` and `ww_night_enabled` (both default on; store `0` when off). Do not store the chosen clock time. Do not introduce sessionStorage, IndexedDB, cookies, database writes, or analytics. The only intentional output from Capture is a PNG download initiated by the user.
 
 ## Hosting
 

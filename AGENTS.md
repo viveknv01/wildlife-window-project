@@ -16,7 +16,7 @@ The feeling should be peaceful, curious, atmospheric, and welcoming.
 - Use HTML Canvas for the animated scene.
 - Do not introduce Angular, React, Vue, a server, database, authentication, or a build system unless the project owner explicitly approves the change.
 - Do not persist player records. No accounts, collection history, scores, IndexedDB, cookies, or remote player profiles.
-- Four UI preferences may use localStorage. Two default off: whether the window curtains start already raised (`ww_always_curtain_raised`), and whether camera captures are redrawn sharper (`ww_camera_hq_capture`). Real-time window lighting (`ww_realtime_lighting`) and Night through the window (`ww_night_enabled`) both default on (store `0` only when the player turns either off). Do not store sightings, captures, or any other player data.
+- Five UI preferences may use localStorage. Three default off: whether the window curtains start already raised (`ww_always_curtain_raised`), whether camera captures are redrawn sharper (`ww_camera_hq_capture`), and whether the clock can be set (`ww_control_time`). Real-time window lighting (`ww_realtime_lighting`) and Night through the window (`ww_night_enabled`) both default on (store `0` only when the player turns either off). Do not store the chosen clock time, sightings, captures, or any other player data.
 - A capture may download a PNG to the user's device. Do not store a photo in an application database.
 - Do not add monetization, ads, competitive leaderboards, timers, penalties, or stressful mechanics without approval.
 - Do not replace the relaxing core loop with missions or mandatory progression.

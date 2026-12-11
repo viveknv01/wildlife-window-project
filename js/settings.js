@@ -4,6 +4,7 @@
   const HQ_KEY = 'ww_camera_hq_capture';
   const LIGHT_KEY = 'ww_realtime_lighting';
   const NIGHT_KEY = 'ww_night_enabled';
+  const TIME_KEY = 'ww_control_time';
 
   function readFlag(key, onValue) {
     try {
@@ -74,6 +75,15 @@
     }
   }
 
+  // Default off. The chosen clock time is not stored — only whether the clock can be set.
+  function getControlTime() {
+    return readFlag(TIME_KEY, '1');
+  }
+
+  function setControlTime(on) {
+    writeOnOff(TIME_KEY, on);
+  }
+
   window.WildlifeSettings = {
     getAlwaysCurtainRaised,
     setAlwaysCurtainRaised,
@@ -82,6 +92,8 @@
     getRealtimeLighting,
     setRealtimeLighting,
     getNightEnabled,
-    setNightEnabled
+    setNightEnabled,
+    getControlTime,
+    setControlTime
   };
 })();

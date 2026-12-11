@@ -9,7 +9,7 @@ This repository contains the playable first prototype and the product/technical 
 ## Current prototype
 
 - One illustrated jungle environment and one window view
-- Live local clock in the header; window light follows the time when Real-time window lighting is on (morning through evening, optional night)
+- Live local clock in the header; window light follows the time when Real-time window lighting is on (morning through evening, optional night). Control time is off unless the player turns it on, then a tap on the clock sets a time for this visit only
 - 30 animal/bird entries (with small herds for deer, gaur, hares, peahens, and monkeys, a rare lone gaur bull, and wild dog packs), including 8 animals that are only visible through the binoculars or the camera (two babblers, two mongooses, two pittas, a perched Malabar giant squirrel, and a perched Orange-headed thrush). Monkeys may stand in the clearing or sit in the canopy; a canopy visit is optics-only, with a rustle in the leaves
 - 14 special wildlife encounter events (Common, Rare, Very rare, Ultra Rare, and Legendary)
 - Animals walk in and out, linger to graze, drink, or rest, and run from predators
@@ -49,8 +49,8 @@ wildlife-window/
 ├── css/
 │   └── style.css          # Responsive game interface
 ├── js/
-│   ├── settings.js        # UI preferences only (curtains, capture, lighting, night)
-│   ├── daylight.js        # Live clock, URL ?time=, and window-light palettes
+│   ├── settings.js        # UI preferences only (curtains, capture, lighting, night, control time)
+│   ├── daylight.js        # Live clock, URL ?time=, session time, and window-light palettes
 │   ├── sky-effects.js     # Soft day clouds and denser night stars
 │   ├── fireflies.js       # Night blinking dots and the slow firefly group
 │   ├── water-optics.js    # Optics-only pool leaves and surface ripples

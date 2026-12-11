@@ -50,6 +50,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 ## Stage 3 — Environment variation
 
 - [x] Day-to-evening transition (v1: real local time, mood buckets, optional night look, lighting kill switch)
+- [x] Control time (default off; tap the clock to set a time for this visit only)
 - [ ] Night scene (later)
   - Moon phase tinting night color
   - [x] Night animals / optics-only night wildlife (v1: fireflies, perched spotted owlet and brown fish owl, Indian porcupine; day birds and bird events stay off at night)

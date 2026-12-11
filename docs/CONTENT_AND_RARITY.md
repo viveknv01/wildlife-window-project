@@ -149,7 +149,7 @@ Use these URLs to preview every animal or event one by one (works on desktop and
 
 - Animals: `index.html?test=1A` or `index.html?test=1A&i=N`
 - Events: `index.html?test=1E` or `index.html?test=1E&i=N`
-- Frozen clock and lighting: `index.html?time=HH:MM` (24-hour, e.g. `?time=21:30`). Invalid or missing `time` uses the real local clock. Can be combined with `test`.
+- Frozen clock and lighting: `index.html?time=HH:MM` (24-hour, e.g. `?time=21:30`). Invalid or missing `time` uses the real local clock. Can be combined with `test`. With Control time on, a time set from the clock replaces this for the visit; Now, or turning Control time off, returns to `?time=` or the live clock.
 
 Tap the scene (or Capture) to advance to the next index. While the binoculars are up, tapping the scene aims the lens instead, so use Capture to advance. Normal play is unchanged when `?test=` is omitted.
 

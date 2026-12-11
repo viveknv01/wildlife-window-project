@@ -18,7 +18,22 @@
         <div class="brand-mark">✳</div>
         <div><h1>Wildlife Window</h1><p>A little quiet time in the forest</p></div>
       </div>
-      <div class="status"><span class="sun" id="timeIcon">☀</span><span id="timeLabel">8:15 AM</span><span class="dot"></span><span id="weatherLabel">Clear</span></div>
+      <div class="status">
+        <div class="clock-wrap">
+          <button class="clock-hit" id="clockBtn" type="button" disabled aria-haspopup="dialog" aria-controls="timePicker" aria-expanded="false">
+            <span class="sun" id="timeIcon">☀</span><span id="timeLabel">8:15 AM</span>
+          </button>
+          <div class="time-picker" id="timePicker" hidden role="dialog" aria-labelledby="timePickerTitle">
+            <p class="time-picker-title" id="timePickerTitle">Set the time</p>
+            <input type="time" id="timePickerInput" aria-label="Hours and minutes">
+            <div class="time-picker-actions">
+              <button type="button" class="time-picker-now" id="timePickerNow">Now</button>
+              <button type="button" class="time-picker-set" id="timePickerSet">Set</button>
+            </div>
+          </div>
+        </div>
+        <span class="dot"></span><span id="weatherLabel">Clear</span>
+      </div>
     </header>
 
     <section class="scene-wrap" aria-label="View through a forest window">
@@ -79,6 +94,10 @@
             <label class="settings-option" for="nightEnabled">
               <input type="checkbox" id="nightEnabled">
               <span>Night through the window</span>
+            </label>
+            <label class="settings-option" for="controlTime">
+              <input type="checkbox" id="controlTime">
+              <span>Control time</span>
             </label>
           </div>
         </div>

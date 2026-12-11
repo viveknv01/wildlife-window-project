@@ -6043,7 +6043,9 @@
     getRealtimeLighting: () => true,
     setRealtimeLighting: () => {},
     getNightEnabled: () => true,
-    setNightEnabled: () => {}
+    setNightEnabled: () => {},
+    getControlTime: () => false,
+    setControlTime: () => {}
   };
   const sceneWrap = canvas.parentElement;
   const alwaysRaised = settingsApi.getAlwaysCurtainRaised();
@@ -6087,10 +6089,15 @@
   const hqBox = $('cameraHqCapture');
   const lightingBox = $('realtimeLighting');
   const nightBox = $('nightEnabled');
+  const controlTimeBox = $('controlTime');
+  const clockBtn = $('clockBtn');
+  const timePicker = $('timePicker');
+  const timePickerInput = $('timePickerInput');
   alwaysBox.checked = alwaysRaised;
   hqBox.checked = settingsApi.getCameraHqCapture();
   lightingBox.checked = settingsApi.getRealtimeLighting();
   nightBox.checked = settingsApi.getNightEnabled();
+  controlTimeBox.checked = settingsApi.getControlTime();
   settingsBtn.addEventListener('click', () => {
     const open = settingsPanel.hidden;
     settingsPanel.hidden = !open;
@@ -6112,7 +6119,67 @@
       if (curtainsClosed) openCurtains(true);
     }
   });
+
+  function closeTimePicker() {
+    timePicker.hidden = true;
+    clockBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function syncClockControl() {
+    const on = settingsApi.getControlTime();
+    const dl = window.WildlifeDaylight;
+    if (dl && dl.setControlTimeEnabled) dl.setControlTimeEnabled(on);
+    clockBtn.disabled = !on;
+    clockBtn.title = on ? 'Set the time' : '';
+    if (!on) closeTimePicker();
+    syncDaylightLook();
+  }
+
+  function openTimePicker() {
+    const dl = window.WildlifeDaylight;
+    const d = dl && dl.getClockDate ? dl.getClockDate() : new Date();
+    const pad = n => String(n).padStart(2, '0');
+    timePickerInput.value = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    timePicker.hidden = false;
+    clockBtn.setAttribute('aria-expanded', 'true');
+    timePickerInput.focus();
+  }
+
+  function applyPickedTime() {
+    const match = /^(\d{1,2}):(\d{2})/.exec(timePickerInput.value || '');
+    if (!match) return;
+    const dl = window.WildlifeDaylight;
+    if (!dl || !dl.setPlayerTime || !dl.setPlayerTime(match[1], match[2])) return;
+    closeTimePicker();
+    syncDaylightLook();
+  }
+
+  clockBtn.addEventListener('click', () => {
+    if (clockBtn.disabled) return;
+    if (timePicker.hidden) openTimePicker();
+    else closeTimePicker();
+  });
+  $('timePickerSet').addEventListener('click', applyPickedTime);
+  $('timePickerNow').addEventListener('click', () => {
+    const dl = window.WildlifeDaylight;
+    if (dl && dl.clearPlayerTime) dl.clearPlayerTime();
+    closeTimePicker();
+    syncDaylightLook();
+  });
+  timePickerInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyPickedTime();
+    } else if (e.key === 'Escape') closeTimePicker();
+  });
+  controlTimeBox.addEventListener('change', () => {
+    settingsApi.setControlTime(controlTimeBox.checked);
+    syncClockControl();
+  });
+  syncClockControl();
+
   document.addEventListener('click', e => {
+    if (!timePicker.hidden && !e.target.closest('#clockBtn') && !e.target.closest('#timePicker')) closeTimePicker();
     if (settingsPanel.hidden) return;
     if (e.target.closest('#settingsBtn') || e.target.closest('#settingsPanel')) return;
     settingsPanel.hidden = true;

@@ -1,5 +1,5 @@
-// Clock, URL time override, and window-light palettes.
-// Does not store anything. Animal behaviour is unchanged.
+// Clock, URL time override, optional session time, and window-light palettes.
+// Does not store the chosen time. Night-only wildlife follows the clock mood.
 (function () {
   const MORNING_START = 6 * 60;      // 06:00
   const MIDDAY_START = 8 * 60;       // 08:00
@@ -7,13 +7,26 @@
   const EVENING_START = 18 * 60;     // 18:00
   const NIGHT_START = 19 * 60;       // 19:00
 
+  function validTime(hh, mm) {
+    return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59;
+  }
+
   const timeParam = (new URLSearchParams(location.search).get('time') || '').trim();
   const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(timeParam);
-  let timeOverride = null;
+  let urlOverride = null;
   if (timeMatch) {
     const hh = parseInt(timeMatch[1], 10);
     const mm = parseInt(timeMatch[2], 10);
-    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) timeOverride = { hh, mm };
+    if (validTime(hh, mm)) urlOverride = { hh, mm };
+  }
+
+  // Player pick for this visit only. Used when Control time is on.
+  let controlTime = false;
+  let playerTime = null;
+
+  function activeOverride() {
+    if (controlTime && playerTime) return playerTime;
+    return urlOverride;
   }
 
   const palettes = {
@@ -121,10 +134,27 @@
   };
 
   function getClockDate() {
-    if (!timeOverride) return new Date();
+    const frozen = activeOverride();
+    if (!frozen) return new Date();
     const d = new Date();
-    d.setHours(timeOverride.hh, timeOverride.mm, 0, 0);
+    d.setHours(frozen.hh, frozen.mm, 0, 0);
     return d;
+  }
+
+  function setControlTimeEnabled(on) {
+    controlTime = !!on;
+  }
+
+  function setPlayerTime(hh, mm) {
+    hh = parseInt(hh, 10);
+    mm = parseInt(mm, 10);
+    if (!validTime(hh, mm)) return false;
+    playerTime = { hh, mm };
+    return true;
+  }
+
+  function clearPlayerTime() {
+    playerTime = null;
   }
 
   function minutesOf(d) {
@@ -160,12 +190,15 @@
       palette: palettes[mood] || palettes.morning,
       label: clockLabel(d),
       icon: mood === 'night' ? '☾' : '☀',
-      timeOverride: !!timeOverride
+      timeOverride: !!activeOverride()
     };
   }
 
   window.WildlifeDaylight = {
     getClockDate,
+    setControlTimeEnabled,
+    setPlayerTime,
+    clearPlayerTime,
     resolve,
     palettes
   };
