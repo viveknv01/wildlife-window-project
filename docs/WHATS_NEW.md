@@ -2,6 +2,14 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 11/12/2026
+
+- Kept day birds and bird events (peafowl, hornbills, ibis) off at night, and added a perched spotted owlet to find through binoculars or the camera.
+- Dropped Morning/Night period words from the header clock; icon, time, and weather stay.
+- Added soft drifting day clouds and a denser night starfield with a light twinkle.
+- Shifted window lighting buckets to morning 6–8, midday 8–17, afternoon 17–18, evening 18–19, and night from 19:00.
+- Showed the header clock in 12-hour time with AM/PM.
+
 ## 09/12/2026
 
 - Turned Night through the window on by default (store `0` only when the player turns it off).

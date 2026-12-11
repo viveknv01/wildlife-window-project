@@ -1,11 +1,11 @@
 // Clock, URL time override, and window-light palettes.
 // Does not store anything. Animal behaviour is unchanged.
 (function () {
-  const MORNING_START = 8 * 60 + 15;
-  const MIDDAY_START = 11 * 60;
-  const AFTERNOON_START = 16 * 60;
-  const EVENING_START = 18 * 60;
-  const NIGHT_START = 20 * 60 + 15;
+  const MORNING_START = 6 * 60;      // 06:00
+  const MIDDAY_START = 8 * 60;       // 08:00
+  const AFTERNOON_START = 17 * 60;   // 17:00
+  const EVENING_START = 18 * 60;     // 18:00
+  const NIGHT_START = 19 * 60;       // 19:00
 
   const timeParam = (new URLSearchParams(location.search).get('time') || '').trim();
   const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(timeParam);
@@ -132,15 +132,12 @@
   }
 
   function clockLabel(d) {
-    const minutes = minutesOf(d);
-    const hh = d.getHours();
+    const h24 = d.getHours();
     const mm = d.getMinutes();
-    let period = 'Night';
-    if (minutes >= 5 * 60 && minutes < 11 * 60) period = 'Morning';
-    else if (minutes >= 11 * 60 && minutes < 16 * 60) period = 'Afternoon';
-    else if (minutes >= 16 * 60 && minutes < NIGHT_START) period = 'Evening';
+    const h12 = h24 % 12 || 12;
+    const ampm = h24 >= 12 ? 'PM' : 'AM';
     const pad = n => String(n).padStart(2, '0');
-    return period + ' · ' + pad(hh) + ':' + pad(mm);
+    return h12 + ':' + pad(mm) + ' ' + ampm;
   }
 
   function resolveMood(minutes, lightingOn, nightOn) {

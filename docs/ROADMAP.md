@@ -52,12 +52,13 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Day-to-evening transition (v1: real local time, mood buckets, optional night look, lighting kill switch)
 - [ ] Night scene (later)
   - Moon phase tinting night color
-  - Night animals / optics-only night wildlife
+  - [x] Night animals / optics-only night wildlife (v1: fireflies + perched spotted owlet; day birds and bird events stay off at night)
   - Fully dark night option and softer moonlight option
   - [x] Fireflies: common blinking dots at night, plus a rare slow group. A larger, rarer cloud can still come later
-  - Owl: only findable with torch and/or binoculars (night analogue of binoculars-only wildlife)
+  - [x] Owl: spotted owlet on a branch, binoculars or camera only (torch spotting can still come later)
   - Night binoculars: area outside the lens is fully black (stronger than daytime dimming)
 - [ ] Weather variation
+  - [x] Soft day clouds and denser night stars (v1 sky effects)
 - [ ] Seasonal variation
 - [ ] Torch/night-vision mechanics (later)
   - Optional aimable torch beam for spotting

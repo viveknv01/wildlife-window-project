@@ -22,13 +22,13 @@
     { name: 'Wild boar', kind: 'boar', rarity: 'Common', weight: 20, scale: 0.92, color: '#4d4136', group: [1, 2] },
     { name: 'Indian Gaur', kind: 'gaur', rarity: 'Common', weight: 18, scale: 1.15, color: '#332822', group: [2, 4] },
     { name: 'Sambar deer', kind: 'deer', sub: 'sambar', rarity: 'Uncommon', weight: 11, scale: 1.12, color: '#6e4e37', group: [2, 3] },
-    { name: 'Indian peacock', kind: 'peacock', rarity: 'Uncommon', weight: 10, scale: 0.96, color: '#1b6d72' },
-    { name: 'Indian peahen', kind: 'peacock', hen: true, rarity: 'Common', weight: 14, scale: 0.88, color: '#8a6a3e', group: [1, 3] },
+    { name: 'Indian peacock', kind: 'peacock', dayOnly: true, rarity: 'Uncommon', weight: 10, scale: 0.96, color: '#1b6d72' },
+    { name: 'Indian peahen', kind: 'peacock', hen: true, dayOnly: true, rarity: 'Common', weight: 14, scale: 0.88, color: '#8a6a3e', group: [1, 3] },
     { name: 'Asian Elephant', kind: 'elephant', rarity: 'Rare', weight: 4, scale: 1.32, color: '#6b7068' },
     { name: 'Gaur bull', kind: 'gaur', bull: true, rarity: 'Rare', weight: 2.5, scale: 1.32, color: '#231b17' },
-    { name: 'Great Indian hornbill', kind: 'hornbill', sub: 'great', fly: true, rarity: 'Rare', weight: 3, scale: 0.9, color: '#232624' },
-    { name: 'Indian grey hornbill', kind: 'hornbill', sub: 'grey', fly: true, rarity: 'Rare', weight: 3.5, scale: 0.78, color: '#7e8078' },
-    { name: 'Ibis', kind: 'ibis', fly: true, rarity: 'Rare', weight: 3.5, scale: 0.8, color: '#3b3735' },
+    { name: 'Great Indian hornbill', kind: 'hornbill', sub: 'great', fly: true, dayOnly: true, rarity: 'Rare', weight: 3, scale: 0.9, color: '#232624' },
+    { name: 'Indian grey hornbill', kind: 'hornbill', sub: 'grey', fly: true, dayOnly: true, rarity: 'Rare', weight: 3.5, scale: 0.78, color: '#7e8078' },
+    { name: 'Ibis', kind: 'ibis', fly: true, dayOnly: true, rarity: 'Rare', weight: 3.5, scale: 0.8, color: '#3b3735' },
     { name: 'Tiger', kind: 'tiger', predator: true, rarity: 'Very rare', weight: 1.1, scale: 1.22, color: '#d97b29' },
     { name: 'Leopard', kind: 'leopard', predator: true, rarity: 'Very rare', weight: 1.1, scale: 1.14, color: '#cfa04e' },
     { name: 'Asian Elephant Tusk', kind: 'elephant', tusks: true, rarity: 'Very rare', weight: 1.0, scale: 1.4, color: '#636860' },
@@ -37,20 +37,21 @@
     { name: 'Wild Dog', kind: 'wildDog', predator: true, rarity: 'Rare', weight: 3, scale: 0.9, color: '#b5562b', group: [2, 4] },
     { name: 'Indian hare', kind: 'rabbit', rarity: 'Common', weight: 10, scale: 0.8, color: '#9a7b58', group: [1, 2] },
     // Small wildlife: too small to make out with the naked eye, only drawn through binoculars or the camera (binocularOnly)
-    { name: 'Jungle babbler', kind: 'smallBird', sub: 'babbler', binocularOnly: true, rarity: 'Common', weight: 9, scale: 0.75, speedMul: 0.9, color: '#8a7d6c', group: [2, 4] },
+    { name: 'Jungle babbler', kind: 'smallBird', sub: 'babbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 9, scale: 0.75, speedMul: 0.9, color: '#8a7d6c', group: [2, 4] },
     { name: 'Indian grey mongoose', kind: 'mongoose', binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.6, speedMul: 1.5, color: '#8b8475' },
-    { name: 'Indian pitta', kind: 'smallBird', sub: 'pitta', binocularOnly: true, rarity: 'Rare', weight: 1.5, scale: 0.7, speedMul: 0.9, color: '#4f8a4a' },
+    { name: 'Indian pitta', kind: 'smallBird', sub: 'pitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.5, scale: 0.7, speedMul: 0.9, color: '#4f8a4a' },
     { name: 'Malabar giant squirrel', kind: 'squirrel', binocularOnly: true, perch: true, rarity: 'Uncommon', weight: 4, scale: 0.7, color: '#c45a2a' },
     { name: 'Indian muntjac', kind: 'deer', sub: 'muntjac', rarity: 'Uncommon', weight: 8, scale: 0.8, color: '#7a4528', group: [1, 2] },
     { name: 'Ruddy mongoose', kind: 'mongoose', binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 0.62, speedMul: 1.4, color: '#b65a32' },
-    { name: 'Large grey babbler', kind: 'smallBird', sub: 'greyBabbler', binocularOnly: true, rarity: 'Common', weight: 6, scale: 0.86, speedMul: 0.85, color: '#8a8d90', group: [2, 4] },
-    { name: 'Hooded pitta', kind: 'smallBird', sub: 'hoodedPitta', binocularOnly: true, rarity: 'Rare', weight: 1.2, scale: 0.72, speedMul: 0.9, color: '#2f8a46' },
-    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, rarity: 'Uncommon', weight: 3.5, scale: 0.72, color: '#b86a32' },
+    { name: 'Large grey babbler', kind: 'smallBird', sub: 'greyBabbler', binocularOnly: true, dayOnly: true, rarity: 'Common', weight: 6, scale: 0.86, speedMul: 0.85, color: '#8a8d90', group: [2, 4] },
+    { name: 'Hooded pitta', kind: 'smallBird', sub: 'hoodedPitta', binocularOnly: true, dayOnly: true, rarity: 'Rare', weight: 1.2, scale: 0.72, speedMul: 0.9, color: '#2f8a46' },
+    { name: 'Orange-headed thrush', kind: 'smallBird', sub: 'orangeThrush', binocularOnly: true, perch: true, dayOnly: true, rarity: 'Uncommon', weight: 3.5, scale: 0.72, color: '#b86a32' },
     // Monkeys: habitat is chosen per visit (ground or branch). Branch instances are optics-only.
     { name: 'Bonnet macaque', kind: 'monkey', sub: 'bonnet', rarity: 'Common', weight: 14, scale: 0.78, color: '#b08a5a', group: [3, 6], groundChance: 0.70 },
     { name: 'Nilgiri langur', kind: 'monkey', sub: 'nilgiri', rarity: 'Rare', weight: 3.5, scale: 0.82, color: '#2c2a28', group: [2, 4], groundChance: 0.35 },
     { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 },
-    { name: 'Firefly', kind: 'firefly', nightOnly: true, rarity: 'Common', weight: 26, scale: 1, color: '#dce7a4', group: [4, 8] }
+    { name: 'Firefly', kind: 'firefly', nightOnly: true, rarity: 'Common', weight: 26, scale: 1, color: '#dce7a4', group: [4, 8] },
+    { name: 'Spotted owlet', kind: 'owl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.82, color: '#8a7a5c' }
   ];
   // hide: true drops a species from spawn and the test gallery. Larger animals use the regular table; small wildlife has its own quiet schedule.
   const playable = animals.filter(a => !a.hide);
@@ -60,6 +61,7 @@
   const events = [
     {
       name: 'Indian peacock dancing',
+      dayOnly: true,
       rarity: 'Rare',
       weight: 5,
       hint: 'A shimmering display in the clearing',
@@ -165,6 +167,7 @@
     },
     {
       name: 'Flying lot of Ibis',
+      dayOnly: true,
       rarity: 'Ultra Rare',
       weight: 1.7,
       hint: 'Wings sweeping across the canopy',
@@ -288,6 +291,7 @@
     },
     {
       name: 'Pair of hornbills',
+      dayOnly: true,
       rarity: 'Rare',
       weight: 4,
       hint: 'Two heavy wingbeats over the canopy',
@@ -317,6 +321,7 @@
     },
     {
       name: 'Peafowl in the clearing',
+      dayOnly: true,
       rarity: 'Common',
       weight: 10,
       hint: 'A peacock with peahens in the grass',
@@ -427,6 +432,7 @@
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const pickWeighted = list => {
+    if (!list || !list.length) return null;
     let total = list.reduce((s, item) => s + item.weight, 0);
     let r = Math.random() * total;
     for (const item of list) {
@@ -458,10 +464,11 @@
     mongoose: ['walk', 'walk', 'wait', 'graze', 'drink'],
     smallBird: ['graze', 'graze', 'walk', 'walk', 'wait'],
     squirrel: ['eat', 'wait'],
+    owl: ['wait', 'wait', 'eat'],
     monkey: ['wait', 'walk', 'sit', 'graze']
   };
   // Local Y of the feet for each kind (used for the lying-down pose)
-  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8, monkey: 16 };
+  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8, owl: 9, monkey: 16 };
 
   let gaitAmp = 1;              // 1 while walking, 0 while standing still (scales leg swing)
   let wasEmpty = true, emptyFor = 0, gatherTier = 0;
@@ -560,8 +567,16 @@
     return toLandFor(a, p.x + dx / d * out, p.y + dy / d * out);
   };
   // Prey run from predators; birds (including peafowl) and tuskers hold their ground
-  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && c.kind !== 'firefly' && !(c.kind === 'elephant' && c.tusks);
+  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && c.kind !== 'owl' && c.kind !== 'firefly' && !(c.kind === 'elephant' && c.tusks);
   const isNightMood = () => lightingState().mood === 'night';
+  const timeOk = (spec, opts) => {
+    const night = isNightMood();
+    const test = !!(opts && (opts.testLabel || opts.longLife));
+    if (!spec) return false;
+    if (spec.nightOnly && !night && !test) return false;
+    if (spec.dayOnly && night && !test) return false;
+    return true;
+  };
 
   // Optics helpers. Binoculars use a round lens at a fixed zoom; the camera uses a rectangle and a stepped zoom.
   const opticsOn = () => binoculars || camera;
@@ -797,7 +812,7 @@
     g.globalAlpha = 1;
   }
 
-  // Everything in the forest that does not move: sky, ridges, trees, floor, and the pool
+  // Still scene layers: sky (with moon/stars) and forest (ridges, trees, floor, pool)
   function pondShorePoints() {
     const jx = (i, a) => (hash(910 + i) - 0.5) * w * a;
     const jy = (i, a) => (hash(930 + i) - 0.5) * h * a;
@@ -1015,7 +1030,7 @@
     tracePondShore(pondKeepPath, -Math.max(26, h * 0.05));
   }
 
-  function paintBackdrop(g) {
+  function paintSkyLayer(g) {
     const look = lightingState();
     const pal = look.palette;
     const night = look.mood === 'night';
@@ -1034,6 +1049,13 @@
       g.fillStyle = glow;
       g.fillRect(0, 0, w, h);
     }
+  }
+
+  // Ridges, trees, floor, and pool on a transparent canvas so drifting sky sits behind them.
+  function paintForestLayer(g) {
+    const look = lightingState();
+    const pal = look.palette;
+    const night = look.mood === 'night';
 
     // Distant Western Ghats ridges, paler with distance
     (night
@@ -1276,7 +1298,26 @@
     }
   }
 
-  let bgCache = null;
+  function paintBackdrop(g) {
+    paintSkyLayer(g);
+    paintForestLayer(g);
+  }
+
+  function skyEffectsEnv() {
+    const look = lightingState();
+    const pal = look.palette;
+    return {
+      w,
+      h,
+      mood: look.mood,
+      moonX: w * pal.sunX,
+      moonY: h * pal.sunY,
+      moonR: Math.max(12, h * 0.034)
+    };
+  }
+
+  let skyCache = null;
+  let forestCache = null;
   let appliedMood = null;
 
   function lightingState() {
@@ -1299,7 +1340,7 @@
         wash: null,
         mote: 'rgba(250,244,205,0.55)'
       },
-      label: 'Morning · 08:15',
+      label: '8:15 AM',
       icon: '☀'
     };
   }
@@ -1319,22 +1360,40 @@
   }
 
   function rebuildBackdrop() {
-    if (!bgCache) bgCache = document.createElement('canvas');
-    bgCache.width = canvas.width;
-    bgCache.height = canvas.height;
-    if (!bgCache.width || !bgCache.height) return;
-    const g = bgCache.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintBackdrop(g);
+    if (!skyCache) skyCache = document.createElement('canvas');
+    if (!forestCache) forestCache = document.createElement('canvas');
+    skyCache.width = forestCache.width = canvas.width;
+    skyCache.height = forestCache.height = canvas.height;
+    if (!skyCache.width || !skyCache.height) return;
+    const skyG = skyCache.getContext('2d');
+    skyG.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintSkyLayer(skyG);
+    const forestG = forestCache.getContext('2d');
+    forestG.setTransform(dpr, 0, 0, dpr, 0, 0);
+    forestG.clearRect(0, 0, w, h);
+    paintForestLayer(forestG);
     rebuildPondPaths();
     appliedMood = lightingState().mood;
   }
 
+  function blitBackdropLayers(t) {
+    if (skyCache && skyCache.width > 0) ctx.drawImage(skyCache, 0, 0, w, h);
+    else paintSkyLayer(ctx);
+    if (window.WildlifeSkyEffects) window.WildlifeSkyEffects.draw(ctx, t, skyEffectsEnv());
+    if (forestCache && forestCache.width > 0) ctx.drawImage(forestCache, 0, 0, w, h);
+    else paintForestLayer(ctx);
+  }
+
   function drawBackground(t, throughLens) {
-    // The still parts of the forest are painted once per resize.
+    // Sky and forest are cached separately so soft clouds can drift between them.
     // Through the binoculars they are redrawn live so they stay sharp when magnified.
-    if (!throughLens && bgCache && bgCache.width > 0 && bgCache.height > 0) ctx.drawImage(bgCache, 0, 0, w, h);
-    else paintBackdrop(ctx);
+    if (!throughLens && skyCache && forestCache && skyCache.width > 0 && forestCache.width > 0) {
+      blitBackdropLayers(t);
+    } else {
+      paintSkyLayer(ctx);
+      if (window.WildlifeSkyEffects) window.WildlifeSkyEffects.draw(ctx, t, skyEffectsEnv());
+      paintForestLayer(ctx);
+    }
 
     // Live water: slow caustics, drifting highlights, and broken shore foam
     ctx.save();
@@ -1677,14 +1736,10 @@
       g.lineTo(x - w * 0.055, h * 0.72);
       g.fill();
     }
-    g.fillStyle = 'rgba(232,238,255,0.9)';
-    for (let i = 0; i < 6; i++) {
-      const sx = mx + (hash(i + 12) - 0.5) * w * 0.16;
-      const sy = my + (hash(i + 40) - 0.55) * h * 0.08;
-      if (Math.hypot(sx - mx, sy - my) < r * 1.8) continue;
-      g.beginPath();
-      g.arc(sx, sy, 0.6 + hash(i + 3) * 0.5, 0, TAU);
-      g.fill();
+    if (window.WildlifeSkyEffects) {
+      window.WildlifeSkyEffects.paintStars(g, {
+        w, h, moonX: mx, moonY: my, moonR: r
+      });
     }
     const halo = g.createRadialGradient(mx, my, r * 0.2, mx, my, r * 4.2);
     halo.addColorStop(0, 'rgba(226,236,255,0.55)');
@@ -3406,6 +3461,82 @@
     ctx.restore();
   }
 
+  // Spotted owlet: round head, ear tufts, sits on a branch. Night, optics-only.
+  function drawOwl(a, t) {
+    const c = a.color;
+    const sway = Math.sin(t * 1.2 + a.phase);
+    const blink = ((t * 0.35 + a.phase) % 8) > 7.55 ? 0.12 : 1;
+    drawPerchBranch();
+
+    ctx.fillStyle = coat(c, -8, 8, 0.12, 0.28);
+    ctx.beginPath();
+    ctx.ellipse(-1, 2.2, 6.2, 7.4, -0.08, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = shadeHex(c, 0.18);
+    ctx.beginPath();
+    ctx.ellipse(-0.4, 4.4, 3.6, 3.2, 0, 0, TAU);
+    ctx.fill();
+
+    ctx.fillStyle = shadeHex(c, -0.22);
+    ctx.beginPath();
+    ctx.moveTo(2.2, 7.4);
+    ctx.lineTo(3.4, 10.2);
+    ctx.moveTo(-0.6, 7.6);
+    ctx.lineTo(-0.2, 10.4);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = shadeHex(c, -0.22);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(1.2, -6.4 + sway * 0.2);
+    ctx.fillStyle = shadeHex(c, -0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0.4, 6.6, 6.2, 0.04, 0, TAU);
+    ctx.fill();
+    const tuft = (x, ang) => {
+      ctx.save();
+      ctx.translate(x, -4.4);
+      ctx.rotate(ang);
+      ctx.fillStyle = shadeHex(c, -0.18);
+      ctx.beginPath();
+      ctx.moveTo(0, 1.2);
+      ctx.lineTo(1.1, -3.6);
+      ctx.lineTo(-1.0, -2.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    tuft(-3.4, -0.45);
+    tuft(3.2, 0.4);
+    const eye = (ex) => {
+      ctx.fillStyle = '#d8c48a';
+      ctx.beginPath();
+      ctx.ellipse(ex, 0.2, 2.15, 2.05 * blink, 0, 0, TAU);
+      ctx.fill();
+      if (blink > 0.4) {
+        ctx.fillStyle = '#1a1612';
+        ctx.beginPath();
+        ctx.arc(ex + 0.15, 0.2, 1.05, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#c9a24a';
+        ctx.beginPath();
+        ctx.arc(ex + 0.15, 0.2, 0.42, 0, TAU);
+        ctx.fill();
+        glint(ex + 0.45, -0.35, 0.28);
+      }
+    };
+    eye(-2.05);
+    eye(2.15);
+    ctx.fillStyle = '#c47a2a';
+    ctx.beginPath();
+    ctx.moveTo(0.05, 1.4);
+    ctx.lineTo(1.7, 3.1);
+    ctx.lineTo(-1.5, 3.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   const MONKEY_COATS = {
     bonnet: { fur: '#a9834f', dark: '#7a5c37', light: '#d8bb8f', face: '#d9a68e', hand: '#6c5035', ruff: '#6a4d2d' },
     nilgiri: { fur: '#262321', dark: '#151312', light: '#3b3632', face: '#141211', hand: '#141211', ruff: '#9c7443' },
@@ -3728,6 +3859,7 @@
     else if (a.kind === 'mongoose') drawMongoose(a, t);
     else if (a.kind === 'smallBird') drawSmallBird(a, t);
     else if (a.kind === 'squirrel') drawSquirrel(a, t);
+    else if (a.kind === 'owl') drawOwl(a, t);
     else if (a.kind === 'monkey') drawMonkey(a, t);
 
     ctx.restore();
@@ -4296,7 +4428,7 @@
       }
     }
 
-    if (!already('peacock')) {
+    if (!already('peacock') && !isNightMood()) {
       list.push(idleArrival({
         name: 'Indian peacock', eventName, kind: 'peacock', rarity,
         scale: 0.98 * sc, color: '#1b6d72'
@@ -4335,9 +4467,9 @@
   }
 
   function spawnEvent(forcedEv, opts = {}) {
-    const pool = (!forcedEv && !isNightMood()) ? events.filter(e => !e.nightOnly) : events;
-    const ev = forcedEv || pickWeighted(pool);
-    if (!ev || (ev.nightOnly && !isNightMood() && !opts.testLabel && !opts.longLife)) return;
+    const pool = forcedEv ? [forcedEv] : events.filter(e => timeOk(e, opts));
+    const ev = forcedEv || (pool.length ? pickWeighted(pool) : null);
+    if (!ev || !timeOk(ev, opts)) return;
     const sc = Math.min(w / 850, 1.15);
     const group = ev.build(w, h, sc);
     for (const c of group) {
@@ -4356,7 +4488,8 @@
   }
 
   function spawnAnimal(forcedSpec, opts = {}) {
-    const spec = forcedSpec || pickWeighted(playable);
+    const spec = forcedSpec || pickWeighted(playable.filter(a => timeOk(a, opts)));
+    if (!spec || !timeOk(spec, opts)) return;
     if (spec.kind === 'firefly') {
       if (spec.nightOnly && !isNightMood() && !opts.longLife && !opts.testLabel) return;
       const api = window.WildlifeFireflies;
@@ -4421,7 +4554,7 @@
       const stay = gallery ? 40 : rand(18, 36);
       const occ = occupiedBranchKeys();
       const byTree = new Map();
-      const pool = spec.kind === 'smallBird' ? branchSeats.concat(snagSeats) : branchSeats;
+      const pool = (spec.kind === 'smallBird' || spec.kind === 'owl') ? branchSeats.concat(snagSeats) : branchSeats;
       for (const s of pool) {
         if (occ.has(seatKey(s.treeIndex, s.seatIndex))) continue;
         if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, s);
@@ -4600,14 +4733,15 @@
       $('messageTitle').textContent = 'The forest is waking up';
       $('messageText').textContent = 'You drew the curtains on a quiet clearing. Stay a while.';
     } else if (roll < 0.88) {
-      const openPool = mainAnimals.filter(a => !a.nightOnly || isNightMood());
+      const openPool = mainAnimals.filter(a => timeOk(a));
       if (openPool.length) spawnAnimal(pickWeighted(openPool), { inFrame: true });
     } else {
       spawnEvent(undefined, { inFrame: true });
       eventCooldown = rand(28, 45);
     }
     if (Math.random() < 0.05 && !creatures.some(c => c.predator)) {
-      spawnAnimal(pickWeighted(smallAnimals), { quiet: true, inFrame: true });
+      const smallPool = smallAnimals.filter(a => timeOk(a));
+      if (smallPool.length) spawnAnimal(pickWeighted(smallPool), { quiet: true, inFrame: true });
     }
     nextSpawn = rand(8, 14);
     nextSmall = rand(12, 24);
@@ -4634,8 +4768,7 @@
     // Tick anti-repeat dampeners once per spawn attempt that actually rolls a species
     recentCommons = recentCommons.map(r => ({ name: r.name, left: r.left - 1 })).filter(r => r.left > 0);
     const dampened = new Set(recentCommons.map(r => r.name));
-    const night = isNightMood();
-    const weighted = mainAnimals.filter(item => !item.nightOnly || night).map(item => {
+    const weighted = mainAnimals.filter(item => timeOk(item)).map(item => {
       if (item.rarity === 'Common' && dampened.has(item.name)) {
         return { ...item, weight: item.weight * 0.12 };
       }
@@ -4999,7 +5132,8 @@
       if (nextSmall <= 0) {
         const smallCount = creatures.filter(c => c.binocularOnly).length;
         if (smallAnimals.length && smallCount < SMALL_CAP && !creatures.some(c => c.predator)) {
-          spawnAnimal(pickWeighted(smallAnimals), { quiet: true });
+          const smallPool = smallAnimals.filter(a => timeOk(a));
+          if (smallPool.length) spawnAnimal(pickWeighted(smallPool), { quiet: true });
         }
         nextSmall = rand(12, 24);
       }

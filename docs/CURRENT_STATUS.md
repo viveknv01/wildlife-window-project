@@ -1,18 +1,18 @@
 # Current Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 ## Implemented
 
 - Static responsive page
 - Canvas-based illustrated forest with depth layering (hazy ridges, far canopy, uneven midground trees with bark and rooted trunks, treeline bushes, sunlit floor with leaf litter, grass and stones, the near shore of a large organic drink pool in the lower right with a muddy bank, live caustic water, a leafless tree standing in the water with bare branches, small in-water rocks, a half-sunk log, wet rings, and a faint branch reflection, a few stones on the grass, and foreground shrubs, ferns, and broad leaves that partially occlude animals)
 - Ground animals stay off the pool and walk the grass above or beside it; drinkers stand on the upper bank. Foreground plants are kept off the lower-right water. Drink splashes are not shown in this version.
-- The still parts of the forest are painted once per resize into an off-screen canvas; moving parts (pool caustics, shore foam, wet rings on the snag and in-water rocks, light shafts, motes on the open window, foliage sway) are drawn every frame. Binoculars, the camera, and zoomed camera captures leave the drifting motes out.
+- The still parts of the scene are painted once per resize into sky and forest off-screen canvases; soft day clouds drift between them. Moving parts (pool caustics, shore foam, wet rings on the snag and in-water rocks, light shafts, motes on the open window, foliage sway, cloud drift, night star twinkle) are drawn every frame. Night stars are denser and live in `js/sky-effects.js`. Binoculars, the camera, and zoomed camera captures leave the drifting motes out.
 - Through binoculars or the camera, the pool also shows drifting leaves and faint surface ripples, including a ring when an animal drinks at the bank. Those close-look details live in `js/water-optics.js`. The open window keeps the current water motion.
 - One window view
-- Live local clock in the header (no fake 08:15 loop). Clock, mood buckets, and palettes live in `js/daylight.js`. When Real-time window lighting is on, the window sky and light follow morning, midday, afternoon, and evening; overnight (20:15–08:14) stays morning unless Night through the window is on. Turning lighting off keeps the live clock and the original morning look. Animal behaviour is unchanged. Dev override: `?time=HH:MM`
-- 31 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, the Indian muntjac, three monkeys (bonnet macaque, Nilgiri langur, Hanuman langur) that may be on the ground or in the canopy, and fireflies (night only, blinking dots, no flee; drift and drawing in `js/fireflies.js`)
-- 8 species are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, and a perched Orange-headed thrush. The thrush may sit on a leafy crown or on the bare branches in the pool. Monkeys and the squirrel stay on the leafy trees. A monkey that chose a branch on that visit is also optics-only, with a leaf rustle you can see without the lens
+- Live local clock in the header (no fake 08:15 loop). Clock, mood buckets, and palettes live in `js/daylight.js`. When Real-time window lighting is on, the window sky and light follow morning, midday, afternoon, and evening; overnight (19:00–05:59) stays morning unless Night through the window is on. Turning lighting off keeps the live clock and the original morning look. Animal behaviour is unchanged. Dev override: `?time=HH:MM`
+- 32 animal/bird definitions across Common, Uncommon, Rare, Very rare, and Ultra Rare tiers, including Wild Dog packs, the Indian hare, Indian peahens in groups of 1–3, the Indian muntjac, three monkeys (bonnet macaque, Nilgiri langur, Hanuman langur) that may be on the ground or in the canopy, fireflies (night only, blinking dots, no flee; drift and drawing in `js/fireflies.js`), and a spotted owlet (night only, perched, binoculars or camera)
+- 9 species are seen only through the binoculars or the camera: Jungle babbler, Large grey babbler, Indian grey mongoose, Ruddy mongoose, Indian pitta, Hooded pitta, a perched Malabar giant squirrel, a perched Orange-headed thrush, and a perched spotted owlet at night. The thrush and owlet may sit on a leafy crown or on the bare branches in the pool. Monkeys and the squirrel stay on the leafy trees. A monkey that chose a branch on that visit is also optics-only, with a leaf rustle you can see without the lens
 - Natural small-herd spawning for Spotted deer, Sambar deer, Indian Gaur, and monkey troops, plus a rare solitary Gaur bull
 - 15 special wildlife events (Common, Rare, Very rare, Ultra Rare, and Legendary), including monkeys at play, canopy leaps, a relaxed mixed clearing, that clearing startled by a predator, a peacock with peahens, a hornbill pair, dancing peacock, 10+ elephant herds, sloth bear with cub, ibis flocks, sparring tuskers, dual leopards, and Wild Dog Pack Hunting
 - Natural behaviour: animals walk in and out of the scene (no fades); most linger to graze, drink at the pool bank, sit, rest, or stand, and some simply pass through
@@ -35,7 +35,7 @@ Last updated: 2026-12-09
 
 - Animal art is procedural Canvas vector drawing rather than external sprite sheets.
 - No sound effects or ambient audio yet.
-- No simulated weather. Time-of-day lighting is v1 mood buckets only (no moon-phase tint, torch, or night-only animals).
+- No simulated weather beyond soft day clouds and night stars. Time-of-day lighting is v1 mood buckets. Day birds and bird events stay off at night; fireflies and the spotted owlet are night-only. No moon-phase tint or torch yet.
 - No persistent collection, player history, or records (by design). Four UI preferences may be stored locally: curtains already raised, sharper camera captures, real-time window lighting, and night through the window.
 - Rarity weights and behaviour settings are configured in `js/game.js`.
 - Sitting poses are still a simple tuck; deer, gaur, elephant, and tiger lower the head or neck for graze/drink, while other species still lean. No full species-specific chewing animation yet.

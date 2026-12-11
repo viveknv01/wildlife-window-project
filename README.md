@@ -51,6 +51,7 @@ wildlife-window/
 ├── js/
 │   ├── settings.js        # UI preferences only (curtains, capture, lighting, night)
 │   ├── daylight.js        # Live clock, URL ?time=, and window-light palettes
+│   ├── sky-effects.js     # Soft day clouds and denser night stars
 │   ├── fireflies.js       # Night blinking dots and the slow firefly group
 │   ├── water-optics.js    # Optics-only pool leaves and surface ripples
 │   └── game.js            # Canvas rendering and prototype game logic

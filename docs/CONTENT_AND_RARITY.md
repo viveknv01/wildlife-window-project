@@ -37,6 +37,7 @@ The prototype includes these species and variants. Index `i` matches the array o
 | 28 | Nilgiri langur | Rare | Troop of 2–4 · about 35% on the ground, 65% in the canopy |
 | 29 | Hanuman langur | Very rare | Troop of 2–5 · about 40% on the ground, 60% in the canopy |
 | 30 | Firefly | Common | Night only · 4–8 blinking dots, low in the clearing. A little larger through binoculars or the camera. Does not flee |
+| 31 | Spotted owlet | Uncommon | Night only · binoculars or camera · perched on a leafy branch or the pool snag |
 
 Tiger, Leopard, Black Leopard, and Wild Dog are predators (`predator: true`).
 
@@ -48,10 +49,10 @@ Entries marked `binocularOnly: true` are too small, or too high in the canopy, t
 
 - They do not use the regular spawn table. Every 12–24 seconds one small group may appear, up to 5 small animals at a time, and none arrive while a predator is in the clearing.
 - Ground species always linger, and they arrive without any on-screen announcement. Aiming the lens or viewfinder at one shows its name and rarity.
-- The Malabar giant squirrel and Orange-headed thrush perch on midground tree crowns (`perch: true`). They do not walk. The squirrel’s tail sways and its head bobs while it eats, then it fades as the aim moves toward the edge of the viewfinder and disappears when the optics move away. The thrush sits on a short branch in the same foliage and stays fully visible through the lens.
+- The Malabar giant squirrel and Orange-headed thrush perch on midground tree crowns (`perch: true`). They do not walk. The squirrel’s tail sways and its head bobs while it eats, then it fades as the aim moves toward the edge of the viewfinder and disappears when the optics move away. The thrush sits on a short branch in the same foliage and stays fully visible through the lens. The spotted owlet is night only and uses the same perch seats (including the pool snag).
 - Monkeys are not binoculars-only as a species. Each visit is either on the ground (visible, and it counts toward gatherings) or on a branch (drawn only through binoculars or the camera). A branch monkey leaves a soft rustle in that crown — moving leaves, no body — until you look through the lens. Two monkey groups do not share one seat: different trees, a tree plus the ground, or opposite sides of the clearing.
 - They do not count toward gatherings, quiet periods, or the conditions for special events.
-- Mongooses run from predators like other prey; the small birds stay. The squirrel and thrush stay on their branches.
+- Mongooses run from predators like other prey; the small birds stay. The squirrel, thrush, and owlet stay on their branches.
 - Capture only identifies them when binoculars or the camera are up and the animal is inside the viewfinder.
 - In the test gallery they are drawn without optics so they can be previewed.
 
@@ -69,19 +70,19 @@ Occasionally, when the clearing is quiet, a weighted rare event can occur instea
 
 | i | Event | Rarity | Description |
 |---|---|---|---|
-| 0 | Indian peacock dancing | Rare | A peacock fans its iridescent ocelli train in a courtship display |
+| 0 | Indian peacock dancing | Rare | Day only · a peacock fans its iridescent ocelli train in a courtship display |
 | 1 | Asian Elephant 10+ count | Rare | A family herd of 10–12 elephants crosses the glade together |
 | 2 | Asian Elephant with Tusker 10+ count | Ultra Rare | A large elephant herd accompanied by bull tuskers |
 | 3 | Bear with baby | Ultra Rare | A mother sloth bear followed closely by her cub |
-| 4 | Flying lot of Ibis | Ultra Rare | A flock of 10–14 ibis gliding across the sky in formation |
+| 4 | Flying lot of Ibis | Ultra Rare | Day only · a flock of 10–14 ibis gliding across the sky in formation |
 | 5 | Tuskers fighting | Legendary | Two bull tuskers facing off and sparring with their ivory tusks |
 | 6 | Leopard + Black Leopard | Legendary | A golden Indian leopard and a melanistic black leopard walking together |
 | 7 | Wild Dog Pack Hunting | Very rare | A pack of 5–8 wild dogs chases 3–5 spotted deer across the clearing; other prey in view bolt too |
-| 8 | Pair of hornbills | Rare | Two hornbills (both great, or both grey) flying across the canopy together |
-| 9 | Peafowl in the clearing | Common | One peacock with one to three peahens lingering in the grass (more frequent). The peahen has no train; dancing is a separate event |
+| 8 | Pair of hornbills | Rare | Day only · two hornbills (both great, or both grey) flying across the canopy together |
+| 9 | Peafowl in the clearing | Common | Day only · one peacock with one to three peahens lingering in the grass (more frequent). The peahen has no train; dancing is a separate event |
 | 10 | Monkeys playing on the ground | Common | A bonnet troop, sometimes with a langur, chasing and hopping in the grass |
 | 11 | Canopy leaps | Common | Monkeys hop between branches of one tree, then sit. Bodies show through binoculars or the camera; the crown rustles with the naked eye |
-| 12 | Relaxed clearing | Common | Deer, monkeys (ground and/or branch), and a peacock idle together. Sometimes a boar or a gaur joins them |
+| 12 | Relaxed clearing | Common | Deer, monkeys (ground and/or branch), and a peacock idle together (peacock skipped at night). Sometimes a boar or a gaur joins them |
 | 13 | Calm clearing startled | Very rare | The same calm mix, then a tiger or leopard walks in and prey run. Branch monkeys stay |
 | 14 | Fireflies drifting | Rare | Night only · a loose group of about 18–25 blinking dots drifts slowly. They do not flee |
 
@@ -95,9 +96,10 @@ Animals walk in from the left, the right, or up out of the foreground vegetation
 
 - **Linger (about 65% of ground animals):** walk to a spot in the clearing and spend time there grazing, drinking at the pool, sitting, resting, standing, or strolling, then leave by either side or down into the vegetation. Herds leave together. Newcomers often settle near animals that are already there.
 - **Pass through (about 35%):** walk straight across the clearing, drifting a little nearer or deeper, and leave on the other side.
-- **Birds:** hornbills and ibis fly across the canopy.
-- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, branch monkeys, and fireflies stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
+- **Birds:** hornbills, ibis, peafowl, and small day birds (babblers, pittas, thrush) appear only in day lighting, along with their events (dancing peacock, peafowl, hornbill pair, ibis flock). They do not spawn at night.
+- **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, branch monkeys, owlets, and fireflies stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
 - **Fireflies:** only while the window mood is night. They are blinking dots (no body), a little larger through binoculars or the camera, and they do not count toward gatherings. Drawing and drift live in `js/fireflies.js`.
+- **Spotted owlet:** night only, perched, binoculars or camera. It does not flee.
 - **Names:** a walk-in shows an atmosphere hint first. The species or event name appears once the lead animal is fully inside the window, not while it is still off the edge. Branch monkeys stay unnamed until they are fully inside the binoculars or the camera frame. Curtain openings and the test gallery may show the name at once.
 
 ### Gatherings
