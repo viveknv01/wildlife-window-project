@@ -38,6 +38,11 @@ The prototype includes these species and variants. Index `i` matches the array o
 | 29 | Hanuman langur | Very rare | Troop of 2–5 · about 40% on the ground, 60% in the canopy |
 | 30 | Firefly | Common | Night only · 4–8 blinking dots, low in the clearing. A little larger through binoculars or the camera. Does not flee |
 | 31 | Spotted owlet | Uncommon | Night only · binoculars or camera · perched on a leafy branch or the pool snag |
+| 32 | Indian porcupine | Common | Night only · solo or small group (1–3). Banded quills; grazes, and the quills rattle when it walks or flees |
+| 33 | Brown fish owl | Uncommon | Night only · binoculars or camera · larger than the owlet, floppy ear tufts, perched on a leafy branch or the pool snag |
+| 34 | Common kingfisher | Common | Day only · binoculars or camera · perched only on the bare pool snag; periodically plunges into the water to fish |
+| 35 | Pied kingfisher | Uncommon | Day only · binoculars or camera · crested black-and-white kingfisher on the pool snag; flies out to hover in mid-air before plunging to fish |
+| 36 | Little cormorant | Common | Day only · perched on the pool snag spreading its wings to dry; visible as a dark silhouette with the naked eye, clear through binoculars or the camera |
 
 Tiger, Leopard, Black Leopard, and Wild Dog are predators (`predator: true`).
 
@@ -49,7 +54,7 @@ Entries marked `binocularOnly: true` are too small, or too high in the canopy, t
 
 - They do not use the regular spawn table. Every 12–24 seconds one small group may appear, up to 5 small animals at a time, and none arrive while a predator is in the clearing.
 - Ground species always linger, and they arrive without any on-screen announcement. Aiming the lens or viewfinder at one shows its name and rarity.
-- The Malabar giant squirrel and Orange-headed thrush perch on midground tree crowns (`perch: true`). They do not walk. The squirrel’s tail sways and its head bobs while it eats, then it fades as the aim moves toward the edge of the viewfinder and disappears when the optics move away. The thrush sits on a short branch in the same foliage and stays fully visible through the lens. The spotted owlet is night only and uses the same perch seats (including the pool snag).
+- The Malabar giant squirrel and Orange-headed thrush perch on midground tree crowns (`perch: true`). They do not walk. The squirrel’s tail sways and its head bobs while it eats, then it fades as the aim moves toward the edge of the viewfinder and disappears when the optics move away. The thrush sits on a short branch in the same foliage and stays fully visible through the lens. The spotted owlet and brown fish owl are night only and use the same perch seats (including the pool snag). The common kingfisher, pied kingfisher, and little cormorant are day only and perch exclusively on the bare pool snag (`snagOnly: true`). The cormorant is visible from the window as a dark wing-drying silhouette (`silhouette: true`) and resolves into full detail through binoculars or the camera.
 - Monkeys are not binoculars-only as a species. Each visit is either on the ground (visible, and it counts toward gatherings) or on a branch (drawn only through binoculars or the camera). A branch monkey leaves a soft rustle in that crown — moving leaves, no body — until you look through the lens. Two monkey groups do not share one seat: different trees, a tree plus the ground, or opposite sides of the clearing.
 - They do not count toward gatherings, quiet periods, or the conditions for special events.
 - Mongooses run from predators like other prey; the small birds stay. The squirrel, thrush, and owlet stay on their branches.
@@ -62,7 +67,7 @@ The small-wildlife settings (`BINOC_ZOOM`, `CAMERA_ZOOMS`, `SMALL_CAP`, lens siz
 
 ### Camera
 
-The Camera button raises a rectangular viewfinder. Everything outside that frame is black. Zoom steps are 1.4×, 1.8×, 2.2×, 2.6×, and 3.0×. Aiming follows the mouse or a finger, and a higher zoom can still pan to the pool edges. The on-screen frame uses a still-camera overlay (brackets, AF reticle, battery, zoom, exposure scale). Binoculars-only wildlife is visible inside the frame. Capture while the camera is up downloads only the viewfinder, not the black surround or the HUD. Camera and binoculars cannot be up at the same time.
+The Camera button raises a rectangular viewfinder. Everything outside that frame is black. Zoom steps are 1.4×, 1.8×, 2.2×, 2.6×, and 3.0×. Aiming follows the mouse or a finger, and a higher zoom can still pan to the pool edges. The on-screen frame uses a still-camera overlay (brackets, AF reticle, battery, zoom, exposure scale). Binoculars-only wildlife is visible inside the frame. Capture while the camera is up (via the Capture button or by double-clicking the scene) downloads only the viewfinder, not the black surround or the HUD. Camera and binoculars cannot be up at the same time.
 
 ## Special wildlife events
 
@@ -99,7 +104,8 @@ Animals walk in from the left, the right, or up out of the foreground vegetation
 - **Birds:** hornbills, ibis, peafowl, and small day birds (babblers, pittas, thrush) appear only in day lighting, along with their events (dancing peacock, peafowl, hornbill pair, ibis flock). They do not spawn at night.
 - **Predators:** when a tiger, leopard, black leopard, or wild dog steps into view, prey animals run for the nearest way out. Birds, peafowl, tuskers, branch monkeys, owlets, and fireflies stay where they are. Ground monkeys run with the deer. Prey do not walk in while a predator is on screen.
 - **Fireflies:** only while the window mood is night. They are blinking dots (no body), a little larger through binoculars or the camera, and they do not count toward gatherings. Drawing and drift live in `js/fireflies.js`.
-- **Spotted owlet:** night only, perched, binoculars or camera. It does not flee.
+- **Spotted owlet and brown fish owl:** night only, perched, binoculars or camera. They do not flee. The fish owl is larger, with floppy ear tufts and a streaked breast.
+- **Indian porcupine:** night only, groups of 1–3 in the clearing. It grazes and flees predators; the quills rattle as it moves.
 - **Names:** a walk-in shows an atmosphere hint first. The species or event name appears once the lead animal is fully inside the window, not while it is still off the edge. Branch monkeys stay unnamed until they are fully inside the binoculars or the camera frame. Curtain openings and the test gallery may show the name at once.
 
 ### Gatherings

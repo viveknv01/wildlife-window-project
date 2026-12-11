@@ -51,7 +51,12 @@
     { name: 'Nilgiri langur', kind: 'monkey', sub: 'nilgiri', rarity: 'Rare', weight: 3.5, scale: 0.82, color: '#2c2a28', group: [2, 4], groundChance: 0.35 },
     { name: 'Hanuman langur', kind: 'monkey', sub: 'hanuman', rarity: 'Very rare', weight: 1.1, scale: 0.86, color: '#d8d0c4', group: [2, 5], groundChance: 0.40 },
     { name: 'Firefly', kind: 'firefly', nightOnly: true, rarity: 'Common', weight: 26, scale: 1, color: '#dce7a4', group: [4, 8] },
-    { name: 'Spotted owlet', kind: 'owl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.82, color: '#8a7a5c' }
+    { name: 'Spotted owlet', kind: 'owl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 5, scale: 0.82, color: '#8a7a5c' },
+    { name: 'Indian porcupine', kind: 'porcupine', nightOnly: true, rarity: 'Common', weight: 22, scale: 0.92, color: '#3e342c', group: [1, 3] },
+    { name: 'Brown fish owl', kind: 'owl', sub: 'fishOwl', nightOnly: true, perch: true, binocularOnly: true, rarity: 'Uncommon', weight: 4, scale: 1.14, color: '#5a4332' },
+    { name: 'Common kingfisher', kind: 'kingfisher', sub: 'common', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Common', weight: 7, scale: 0.68, color: '#1e7fa8' },
+    { name: 'Pied kingfisher', kind: 'kingfisher', sub: 'pied', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, rarity: 'Uncommon', weight: 4.5, scale: 0.82, color: '#e6ecf0' },
+    { name: 'Little cormorant', kind: 'cormorant', dayOnly: true, perch: true, snagOnly: true, binocularOnly: true, silhouette: true, rarity: 'Common', weight: 6, scale: 0.94, color: '#1b2022' }
   ];
   // hide: true drops a species from spawn and the test gallery. Larger animals use the regular table; small wildlife has its own quiet schedule.
   const playable = animals.filter(a => !a.hide);
@@ -461,14 +466,17 @@
     leopard: ['walk', 'wait', 'sit', 'drink'],
     wildDog: ['walk', 'wait', 'sit', 'drink'],
     rabbit: ['graze', 'graze', 'wait', 'walk', 'rest'],
+    porcupine: ['graze', 'graze', 'wait', 'walk', 'drink'],
     mongoose: ['walk', 'walk', 'wait', 'graze', 'drink'],
     smallBird: ['graze', 'graze', 'walk', 'walk', 'wait'],
     squirrel: ['eat', 'wait'],
     owl: ['wait', 'wait', 'eat'],
+    kingfisher: ['wait', 'wait', 'eat'],
+    cormorant: ['wait', 'eat'],
     monkey: ['wait', 'walk', 'sit', 'graze']
   };
   // Local Y of the feet for each kind (used for the lying-down pose)
-  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8, owl: 9, monkey: 16 };
+  const FEET_Y = { deer: 24, boar: 21, gaur: 28, elephant: 35, peacock: 21, bear: 21, tiger: 24, leopard: 24, wildDog: 21, rabbit: 9, mongoose: 8, smallBird: 6.5, squirrel: 8, owl: 9, kingfisher: 7.5, cormorant: 11, porcupine: 16, monkey: 16 };
 
   let gaitAmp = 1;              // 1 while walking, 0 while standing still (scales leg swing)
   let wasEmpty = true, emptyFor = 0, gatherTier = 0;
@@ -567,7 +575,7 @@
     return toLandFor(a, p.x + dx / d * out, p.y + dy / d * out);
   };
   // Prey run from predators; birds (including peafowl) and tuskers hold their ground
-  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && c.kind !== 'owl' && c.kind !== 'firefly' && !(c.kind === 'elephant' && c.tusks);
+  const isPrey = c => !c.fly && !c.predator && !c.perch && c.kind !== 'peacock' && c.kind !== 'smallBird' && c.kind !== 'owl' && c.kind !== 'kingfisher' && c.kind !== 'cormorant' && c.kind !== 'firefly' && !(c.kind === 'elephant' && c.tusks);
   const isNightMood = () => lightingState().mood === 'night';
   const timeOk = (spec, opts) => {
     const night = isNightMood();
@@ -597,10 +605,11 @@
     }
     return aimDist(a) < lensRadius() / z + pad;
   }
-  // Small wildlife is only drawn through binoculars or the camera (always shown in the test gallery)
-  const isShown = a => !a.binocularOnly || opticsOn() || !!testMode;
+  // Small wildlife is only drawn through binoculars or the camera (always shown in the test gallery);
+  // silhouette wildlife (cormorant drying wings) is visible in silhouette without optics and sharp in the lens.
+  const isShown = a => !a.binocularOnly || a.silhouette || opticsOn() || !!testMode;
   // What the player can actually see right now: inside the viewfinder, or anywhere in the window without optics
-  const isSeen = a => opticsOn() ? inViewfinder(a) : inView(a) && isShown(a);
+  const isSeen = a => opticsOn() ? inViewfinder(a) : inView(a) && (!a.binocularOnly || !!testMode);
   // Body fully inside the window (not clipped at the edge) or fully inside the lens / viewfinder
   function fullyInWindow(a) {
     if (!a) return false;
@@ -705,7 +714,8 @@
       mx = s.w / (2 * z);
       my = s.h / (2 * z);
     } else {
-      mx = my = lensRadius() / z;
+      // Allow binoculars to reach the right-hand pool snag branches while keeping the scene inside the lens
+      mx = my = (lensRadius() / z) * 0.68;
     }
     aim.x = clamp(x, mx, Math.max(mx, w - mx));
     aim.y = clamp(y, my, Math.max(my, h - my));
@@ -888,13 +898,13 @@
     });
     const fork = P(0.02, -0.22);
     const L = P(-0.46, -0.46);
-    const R = P(0.50, -0.38);
+    const R = P(0.36, -0.38);
     const branches = [
       seg(P(0, 0.36), fork, tw * 4.8, 0.02),
       seg(fork, L, tw * 2.6, 0.06),
       seg(L, P(-0.68, -0.62), tw * 1.4, 0.04, true),
       seg(fork, R, tw * 2.5, -0.05),
-      seg(R, P(0.72, -0.22), tw * 1.4, 0.04, true),
+      seg(R, P(0.52, -0.26), tw * 1.4, 0.04, true),
       seg(fork, P(0.06, -0.68), tw * 1.7, 0.02),
       seg(P(0.06, -0.68), P(-0.1, -0.84), tw * 1.1, 0.03, true)
     ];
@@ -3461,79 +3471,647 @@
     ctx.restore();
   }
 
-  // Spotted owlet: round head, ear tufts, sits on a branch. Night, optics-only.
-  function drawOwl(a, t) {
+  // Indian crested porcupine: rounded body, backward-and-upward fan of banded quills, neck crest, low graze.
+  function drawPorcupine(a, t) {
     const c = a.color;
-    const sway = Math.sin(t * 1.2 + a.phase);
-    const blink = ((t * 0.35 + a.phase) % 8) > 7.55 ? 0.12 : 1;
-    drawPerchBranch();
+    const flee = a.state === 'flee';
+    const graze = (a.headDrop || 0) * 0.25 + Math.sin(t * 2.1 + a.phase) * (a.headDrop ? 1.2 : 0.2);
+    const rattle = flee ? 1 : a.moving ? 0.45 : 0.14;
+    const flare = flee ? 0.22 : a.moving ? 0.06 : 0;
+    const lenMul = flee ? 1.18 : 1;
 
-    ctx.fillStyle = coat(c, -8, 8, 0.12, 0.28);
-    ctx.beginPath();
-    ctx.ellipse(-1, 2.2, 6.2, 7.4, -0.08, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = shadeHex(c, 0.18);
-    ctx.beginPath();
-    ctx.ellipse(-0.4, 4.4, 3.6, 3.2, 0, 0, TAU);
-    ctx.fill();
+    drawShadow(21, 4.4, 16);
+    drawLegs([-10, -4, 6, 11], 5, 16, t, a.phase, '#261f1a', 2.8);
 
-    ctx.fillStyle = shadeHex(c, -0.22);
+    // Draws a single banded quill from (x0, y0) pointing backward-and-upward at `upAng` radians above horizontal (-x)
+    const quill = (x0, y0, len, upAng, thick) => {
+      const wob = Math.sin(t * (flee ? 16 : 6.5) + a.phase + x0 * 0.65 + y0 * 0.4) * 0.055 * rattle;
+      ctx.save();
+      ctx.translate(x0, y0);
+      ctx.rotate(upAng + wob);
+      ctx.lineCap = 'round';
+      // Pale base & shaft
+      ctx.strokeStyle = '#ebe4d4';
+      ctx.lineWidth = thick;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-len * 0.9, 0);
+      ctx.stroke();
+      // Dark brown-black bands
+      ctx.strokeStyle = '#1c1612';
+      ctx.lineWidth = thick * 1.06;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.14, 0);
+      ctx.lineTo(-len * 0.36, 0);
+      ctx.moveTo(-len * 0.56, 0);
+      ctx.lineTo(-len * 0.80, 0);
+      ctx.stroke();
+      // Sharp white tip
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = thick * 0.82;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.80, 0);
+      ctx.lineTo(-len, 0);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // Far-side background quills (darker silhouette behind the quill dome)
+    ctx.strokeStyle = '#241c17';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(2.2, 7.4);
-    ctx.lineTo(3.4, 10.2);
-    ctx.moveTo(-0.6, 7.6);
-    ctx.lineTo(-0.2, 10.4);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = shadeHex(c, -0.22);
+    for (let i = 0; i < 10; i++) {
+      const u = i / 9;
+      const qx = 3 - u * 15;
+      const qy = -5 + u * 4.5;
+      const ang = 0.25 + (1 - u) * 0.72 + flare;
+      const l = (14 + Math.sin(u * Math.PI) * 7) * lenMul;
+      ctx.moveTo(qx, qy);
+      ctx.lineTo(qx - Math.cos(ang) * l, qy - Math.sin(ang) * l);
+    }
     ctx.stroke();
 
-    ctx.save();
-    ctx.translate(1.2, -6.4 + sway * 0.2);
-    ctx.fillStyle = shadeHex(c, -0.06);
+    // Short rattling tail-quills at the rear
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4;
+      quill(-12 - u * 2, 3.5 - u * 2.5, (8 + u * 3) * lenMul, -0.06 + u * 0.22, 1.25);
+    }
+
+    // Stocky dark-brown forebody and shoulder
+    ctx.fillStyle = coat(c, -9, 9, 0.12, 0.34);
     ctx.beginPath();
-    ctx.ellipse(0, 0.4, 6.6, 6.2, 0.04, 0, TAU);
+    ctx.ellipse(0, 1.5, 14.5, 8.8, 0.05, 0, TAU);
     ctx.fill();
-    const tuft = (x, ang) => {
-      ctx.save();
-      ctx.translate(x, -4.4);
-      ctx.rotate(ang);
-      ctx.fillStyle = shadeHex(c, -0.18);
+
+    // Coarse dark guard hair over the shoulder
+    ctx.fillStyle = shadeHex(c, -0.18);
+    ctx.beginPath();
+    ctx.ellipse(4.5, 0.5, 8.5, 7.2, -0.08, 0, TAU);
+    ctx.fill();
+
+    // Pale grizzled neck/shoulder crest sweeping back from the crown
+    ctx.strokeStyle = '#d8ceb8';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5;
+      const cx = 9 - u * 7;
+      const cy = -4.2 - Math.sin(u * Math.PI) * 1.4;
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx - 5.5 - u * 2, cy - 3.2 - u * 1.2);
+    }
+    ctx.stroke();
+
+    // Layered rows of long banded quills arching up and back over the rump
+    // Top dorsal row (steepest, longest)
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      const qx = 3 - u * 14;
+      const qy = -5.2 + u * 3.8;
+      const len = (14 + Math.sin(u * Math.PI) * 8 + (1 - u) * 2) * lenMul;
+      const upAng = 0.22 + (1 - u) * 0.68 + flare;
+      quill(qx, qy, len, upAng, 1.45);
+    }
+
+    // Mid-flank row
+    for (let i = 0; i < 8; i++) {
+      const u = i / 7;
+      const qx = 1 - u * 13;
+      const qy = -1.5 + u * 3.8;
+      const len = (13 + Math.sin(u * Math.PI) * 7) * lenMul;
+      const upAng = 0.10 + (1 - u) * 0.46 + flare * 0.75;
+      quill(qx, qy, len, upAng, 1.4);
+    }
+
+    // Lower skirt row along the hip
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5;
+      const qx = -1 - u * 11;
+      const qy = 2.2 + u * 2.4;
+      const len = (10 + (1 - u) * 5) * lenMul;
+      const upAng = 0.02 + (1 - u) * 0.24 + flare * 0.4;
+      quill(qx, qy, len, upAng, 1.3);
+    }
+
+    // Rounded rodent head and blunt muzzle (lowers gently when grazing)
+    ctx.save();
+    ctx.translate(11.5, 0.2 + graze * 0.28);
+    ctx.rotate(0.08 + graze * 0.025);
+
+    ctx.fillStyle = shadeHex(c, -0.1);
+    ctx.beginPath();
+    ctx.ellipse(0, 0.8, 5.8, 4.5, 0.15, 0, TAU);
+    ctx.fill();
+
+    // Blunt roman nose / muzzle
+    ctx.fillStyle = shadeHex(c, -0.22);
+    ctx.beginPath();
+    ctx.ellipse(4.4, 1.9, 2.8, 2.2, 0.22, 0, TAU);
+    ctx.fill();
+
+    // Dark nose pad
+    ctx.fillStyle = '#181310';
+    ctx.beginPath();
+    ctx.ellipse(6.5, 2.1, 1.1, 0.9, 0.2, 0, TAU);
+    ctx.fill();
+
+    // Small rounded ear set back on head
+    ctx.fillStyle = shadeHex(c, -0.26);
+    ctx.beginPath();
+    ctx.ellipse(-2.4, -2.1, 1.6, 2.1, -0.25, 0, TAU);
+    ctx.fill();
+
+    // Dark bead eye with moonlit glint
+    ctx.fillStyle = '#14100d';
+    ctx.beginPath();
+    ctx.arc(2.1, -0.3, 1.0, 0, TAU);
+    ctx.fill();
+    glint(2.35, -0.6, 0.32);
+
+    // Long dark vibrissae / whiskers
+    ctx.strokeStyle = 'rgba(220,210,195,0.45)';
+    ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(5.2, 2.3);
+    ctx.lineTo(8.5, 1.8);
+    ctx.moveTo(5.0, 2.9);
+    ctx.lineTo(8.2, 3.3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Spotted owlet, or a larger brown fish owl (streaked breast, floppy tufts, bare toes).
+  function drawOwl(a, t) {
+    const fish = a.sub === 'fishOwl';
+    const c = a.color;
+    const bob = Math.sin(t * (fish ? 0.9 : 1.2) + a.phase);
+    const blink = ((t * 0.32 + a.phase) % (fish ? 9 : 8)) > (fish ? 8.55 : 7.55) ? 0.14 : 1;
+    if (!a.onSnag) drawPerchBranch();
+
+    if (fish) {
+      ctx.strokeStyle = '#c9a24a';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(0, 1.2);
-      ctx.lineTo(1.1, -3.6);
-      ctx.lineTo(-1.0, -2.2);
+      ctx.moveTo(-2, 8);
+      ctx.lineTo(-2.4, 12.2);
+      ctx.moveTo(3.2, 8.2);
+      ctx.lineTo(3.6, 12.4);
+      ctx.stroke();
+      ctx.strokeStyle = '#2a2018';
+      ctx.lineWidth = 1.1;
+      [[-3.2, 12.2, -1.2], [-1.6, 12.4, 0.4], [2.4, 12.4, -0.3], [4.2, 12.2, 1.1]].forEach(([x, y, dx]) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + dx, y + 1.6);
+        ctx.stroke();
+      });
+    }
+
+    ctx.fillStyle = coat(c, -10, 10, 0.12, 0.3);
+    ctx.beginPath();
+    ctx.ellipse(fish ? -1 : -1, fish ? 2.6 : 2.2, fish ? 8.4 : 6.2, fish ? 9.2 : 7.4, -0.08, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = fish ? '#efe4cc' : shadeHex(c, 0.18);
+    ctx.beginPath();
+    ctx.ellipse(fish ? 1.2 : -0.4, fish ? 4.8 : 4.4, fish ? 4.6 : 3.6, fish ? 4.4 : 3.2, 0.04, 0, TAU);
+    ctx.fill();
+    if (fish) {
+      ctx.strokeStyle = 'rgba(70,48,28,0.45)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const y = 2.2 + i * 1.35;
+        ctx.moveTo(-1.2, y);
+        ctx.quadraticCurveTo(2.2, y + 0.35, 5.2, y - 0.15);
+      }
+      ctx.stroke();
+    }
+
+    if (!fish) {
+      ctx.strokeStyle = shadeHex(c, -0.22);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(2.2, 7.4);
+      ctx.lineTo(3.4, 10.2);
+      ctx.moveTo(-0.6, 7.6);
+      ctx.lineTo(-0.2, 10.4);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(fish ? 2.4 : 1.2, (fish ? -7.2 : -6.4) + bob * 0.35);
+    ctx.rotate(bob * (fish ? 0.04 : 0.02));
+    ctx.fillStyle = shadeHex(c, fish ? -0.12 : -0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0.4, fish ? 7.4 : 6.6, fish ? 6.8 : 6.2, 0.04, 0, TAU);
+    ctx.fill();
+    if (fish) {
+      ctx.fillStyle = '#f3ead4';
+      ctx.beginPath();
+      ctx.ellipse(0.6, 1.6, 4.2, 3.6, 0.05, 0, TAU);
+      ctx.fill();
+    }
+    const tuft = (x, ang, droop) => {
+      ctx.save();
+      ctx.translate(x, fish ? -3.6 : -4.4);
+      ctx.rotate(ang + bob * 0.05);
+      ctx.fillStyle = shadeHex(c, -0.2);
+      ctx.beginPath();
+      if (droop) {
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(2.4, -1.2, 4.6, 1.8);
+        ctx.quadraticCurveTo(1.6, 0.4, 0, 1.6);
+      } else {
+        ctx.moveTo(0, 1.2);
+        ctx.lineTo(1.1, -3.6);
+        ctx.lineTo(-1.0, -2.2);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     };
-    tuft(-3.4, -0.45);
-    tuft(3.2, 0.4);
-    const eye = (ex) => {
-      ctx.fillStyle = '#d8c48a';
+    if (fish) {
+      tuft(-4.2, -0.9, true);
+      tuft(3.6, 0.55, true);
+    } else {
+      tuft(-3.4, -0.45, false);
+      tuft(3.2, 0.4, false);
+    }
+    const eye = (ex, gold) => {
+      ctx.fillStyle = gold ? '#e7b24a' : '#d8c48a';
       ctx.beginPath();
-      ctx.ellipse(ex, 0.2, 2.15, 2.05 * blink, 0, 0, TAU);
+      ctx.ellipse(ex, 0.2, fish ? 2.45 : 2.15, (fish ? 2.35 : 2.05) * blink, 0, 0, TAU);
       ctx.fill();
       if (blink > 0.4) {
         ctx.fillStyle = '#1a1612';
         ctx.beginPath();
-        ctx.arc(ex + 0.15, 0.2, 1.05, 0, TAU);
+        ctx.arc(ex + 0.15, 0.25, fish ? 1.2 : 1.05, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = '#c9a24a';
-        ctx.beginPath();
-        ctx.arc(ex + 0.15, 0.2, 0.42, 0, TAU);
-        ctx.fill();
-        glint(ex + 0.45, -0.35, 0.28);
+        glint(ex + 0.5, -0.35, 0.32);
       }
     };
-    eye(-2.05);
-    eye(2.15);
-    ctx.fillStyle = '#c47a2a';
+    eye(fish ? -2.35 : -2.05, fish);
+    eye(fish ? 2.45 : 2.15, fish);
+    ctx.fillStyle = fish ? '#d7a15a' : '#c47a2a';
     ctx.beginPath();
-    ctx.moveTo(0.05, 1.4);
-    ctx.lineTo(1.7, 3.1);
-    ctx.lineTo(-1.5, 3.0);
+    ctx.moveTo(0.1, fish ? 1.8 : 1.4);
+    ctx.lineTo(fish ? 2.2 : 1.7, fish ? 3.8 : 3.1);
+    ctx.lineTo(fish ? -1.9 : -1.5, fish ? 3.6 : 3.0);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Common kingfisher (sapphire & orange) or Pied kingfisher (black-and-white, crested).
+  // Perches on the pool snag and periodically fishes (Pied hovers in air then plunges; Common dives from the branch).
+  function drawKingfisher(a, t) {
+    const pied = a.sub === 'pied';
+    const toHover = a.fishPhase === 'toHover';
+    const hovering = a.fishPhase === 'hover';
+    const diving = a.fishPhase === 'dive';
+    const returning = a.fishPhase === 'return';
+    const airborne = toHover || hovering || diving || returning;
+    const flapping = toHover || hovering || returning;
+    const hasFish = !!a.hasFish;
+    const lookBob = !airborne ? Math.sin(t * 2.4 + a.phase) * 0.6 : 0;
+
+    ctx.save();
+    if (diving) ctx.rotate(1.12);
+    else if (returning || toHover) ctx.rotate(-0.26);
+    else if (hovering) ctx.rotate(-0.32 + Math.sin(t * 6 + a.phase) * 0.05);
+
+    // Tiny feet gripping the snag when perched (tucked away in flight)
+    if (!airborne) {
+      ctx.strokeStyle = pied ? '#222426' : '#d94b2b';
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-1.2, 5.2);
+      ctx.lineTo(-1.6, 8.2);
+      ctx.moveTo(1.4, 5.2);
+      ctx.lineTo(1.8, 8.2);
+      ctx.stroke();
+    }
+
+    // Short tail (pied has a fanned black-and-white band when hovering)
+    ctx.save();
+    ctx.translate(-5.5, 2.8);
+    ctx.rotate(hovering ? 0.55 + Math.sin(t * 14 + a.phase) * 0.08 : -0.2);
+    ctx.fillStyle = pied ? '#181a1c' : '#125a7a';
+    ctx.beginPath();
+    ctx.moveTo(0, -1.2);
+    ctx.lineTo(-6.5, hovering ? 2.4 : 0.8);
+    ctx.lineTo(-5.8, hovering ? -2.2 : -1.6);
+    ctx.closePath();
+    ctx.fill();
+    if (pied) {
+      ctx.fillStyle = '#f2f5f7';
+      ctx.beginPath();
+      ctx.moveTo(-2.5, -0.9);
+      ctx.lineTo(-6.2, hovering ? 1.8 : 0.5);
+      ctx.lineTo(-5.8, -0.3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Compact body
+    if (pied) {
+      ctx.fillStyle = '#f4f7f9';
+      ctx.beginPath();
+      ctx.ellipse(-0.4, 1.4, 6.2, 4.4, -0.18, 0, TAU);
+      ctx.fill();
+      // Black back mantle & double breast band
+      ctx.fillStyle = '#1b1d20';
+      ctx.beginPath();
+      ctx.ellipse(-1.4, -0.8, 5.8, 2.6, -0.22, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#1b1d20';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(1.2, 1.2, 3.2, -0.5, 0.9);
+      ctx.stroke();
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.arc(0.8, 2.6, 2.9, -0.4, 0.85);
+      ctx.stroke();
+    } else {
+      // Bright rufous-orange underparts
+      ctx.fillStyle = '#df6d2b';
+      ctx.beginPath();
+      ctx.ellipse(0, 1.8, 5.6, 4.0, -0.15, 0, TAU);
+      ctx.fill();
+      // Iridescent turquoise-blue back and rump
+      ctx.fillStyle = '#1888b8';
+      ctx.beginPath();
+      ctx.ellipse(-1.4, -0.4, 5.5, 2.7, -0.22, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#4ad2f0';
+      ctx.beginPath();
+      ctx.ellipse(-2.8, -0.6, 3.2, 1.2, -0.2, 0, TAU);
+      ctx.fill();
+    }
+
+    // Wings: rapid wingbeats when hovering or flying, folded on the snag, tucked in a dive
+    if (flapping) {
+      const flap = Math.sin(t * (hovering ? 34 : 26) + a.phase);
+      ctx.save();
+      ctx.translate(-0.5, -0.8);
+      ctx.rotate(flap * 0.85 - 0.3);
+      ctx.fillStyle = pied ? '#1b1d20' : '#146d94';
+      ctx.beginPath();
+      ctx.ellipse(-1, -5.5, 3.2, 7.2, 0.18, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = pied ? '#f4f7f9' : '#3ec2e4';
+      ctx.beginPath();
+      ctx.ellipse(-0.8, -4.2, 1.6, 3.8, 0.18, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = pied ? '#1b1d20' : '#13678c';
+      ctx.beginPath();
+      ctx.ellipse(-1.2, 0.8, 4.8, 2.3, -0.18, 0, TAU);
+      ctx.fill();
+      if (pied) {
+        ctx.fillStyle = '#f2f5f7';
+        ctx.beginPath();
+        ctx.ellipse(-1.0, 0.9, 2.8, 0.8, -0.18, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // Large kingfisher head + long dagger bill
+    ctx.save();
+    ctx.translate(3.2, -2.6 + lookBob * 0.4);
+    ctx.rotate(hovering ? 0.68 : (a.activity === 'eat' ? 0.22 : 0.06) + lookBob * 0.04);
+
+    if (pied) {
+      // Shaggy black-and-white crest
+      ctx.fillStyle = '#1b1d20';
+      ctx.beginPath();
+      ctx.moveTo(-4.6, -2.6);
+      ctx.lineTo(-1.2, -4.2);
+      ctx.lineTo(1.8, -2.2);
+      ctx.lineTo(-2.8, -0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1b1d20';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.2, 3.3, 0.05, 0, TAU);
+      ctx.fill();
+      // White throat, supercilium, and cheek patch
+      ctx.fillStyle = '#f4f7f9';
+      ctx.beginPath();
+      ctx.ellipse(0.8, 1.5, 2.8, 1.6, 0.08, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-0.4, -1.2, 2.4, 0.75, -0.1, 0, TAU);
+      ctx.fill();
+    } else {
+      // Turquoise crown and cheek, white neck patch, orange lore
+      ctx.fillStyle = '#167ba6';
+      ctx.beginPath();
+      ctx.ellipse(0, -0.2, 3.9, 3.1, 0.05, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#f6f4ee';
+      ctx.beginPath();
+      ctx.ellipse(-1.8, 0.9, 1.4, 1.0, -0.2, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(1.2, 1.4, 2.1, 1.2, 0.1, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#df6d2b';
+      ctx.beginPath();
+      ctx.ellipse(0.6, 0.4, 1.4, 0.95, 0.1, 0, TAU);
+      ctx.fill();
+    }
+
+    // Heavy straight dagger bill
+    ctx.fillStyle = '#1b1918';
+    ctx.beginPath();
+    ctx.moveTo(2.8, -1.1);
+    ctx.lineTo(pied ? 10.6 : 9.4, 0.15);
+    ctx.lineTo(2.8, 1.15);
+    ctx.closePath();
+    ctx.fill();
+
+    //Tiny silver fish held crosswise in the bill after a catch
+    if (hasFish) {
+      ctx.save();
+      ctx.translate(7.4, 0.4);
+      ctx.rotate(0.45);
+      ctx.fillStyle = '#cfdbe2';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 1.1, 3.2, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Eye & glint
+    ctx.fillStyle = '#141210';
+    ctx.beginPath();
+    ctx.arc(1.2, -0.45, 0.72, 0, TAU);
+    ctx.fill();
+    glint(1.4, -0.65, 0.24);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // Little cormorant on the pool snag spreading its wings to dry.
+  // Naked eye sees a dark spread-wing silhouette; binoculars/camera reveal plumage, hooked bill, and emerald eye.
+  function drawCormorant(a, t) {
+    const detailed = drawingLens || !!testMode;
+    const flap = Math.sin(t * 1.6 + a.phase) * 0.07 + (a.activity === 'eat' ? Math.sin(t * 5.2 + a.phase) * 0.12 : 0);
+    const breath = Math.sin(t * 1.1 + a.phase) * 0.4;
+
+    const drawSpreadWing = (side, fillCol, ribCol) => {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.rotate(-0.18 + flap * side);
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.moveTo(1, -4);
+      ctx.quadraticCurveTo(11, -12, 18, -5);
+      ctx.lineTo(16, 4.5);
+      ctx.quadraticCurveTo(11, 2.5, 7, 5);
+      ctx.quadraticCurveTo(3, 3.5, 1, 2);
+      ctx.closePath();
+      ctx.fill();
+      if (ribCol) {
+        ctx.strokeStyle = ribCol;
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const u = i / 4;
+          ctx.moveTo(3 + u * 10, -4 - u * 2);
+          ctx.lineTo(5 + u * 11, 3.5 - u * 0.5);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    if (!detailed) {
+      // Subtle dark silhouette visible from the window without optics
+      const sil = 'rgba(24,30,30,0.82)';
+      drawSpreadWing(-1, sil, null);
+      drawSpreadWing(1, sil, null);
+      ctx.fillStyle = sil;
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5, 4.8, 9.2, 0.04, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-1.8, 9.5);
+      ctx.lineTo(1.8, 9.5);
+      ctx.lineTo(2.8, 16);
+      ctx.lineTo(-2.8, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0.8, -9.5 + breath * 0.3, 2.2, 4.8, 0.08, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(2.2, -13.4 + breath * 0.3, 2.8, 2.0, 0.05, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(4.2, -14.0 + breath * 0.3);
+      ctx.lineTo(9.2, -13.3 + breath * 0.3);
+      ctx.lineTo(8.5, -11.9 + breath * 0.3);
+      ctx.lineTo(4.0, -12.6 + breath * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+
+    // Full detail through binoculars or camera
+    // Webbed black feet gripping the snag
+    ctx.strokeStyle = '#141819';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2.0, 8.2);
+    ctx.lineTo(-2.5, 11.2);
+    ctx.moveTo(2.0, 8.2);
+    ctx.lineTo(2.5, 11.2);
+    ctx.stroke();
+
+    // Stiff wedge tail braced downward
+    ctx.fillStyle = '#14181a';
+    ctx.beginPath();
+    ctx.moveTo(-2.2, 8.5);
+    ctx.lineTo(2.2, 8.5);
+    ctx.lineTo(3.6, 16.5);
+    ctx.lineTo(-3.6, 16.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outstretched drying wings with bronze-brown covert sheen and primary feather ribs
+    drawSpreadWing(-1, '#1e2426', 'rgba(95,110,112,0.55)');
+    drawSpreadWing(1, '#232a2c', 'rgba(110,126,128,0.6)');
+
+    // Upright glossy dark body
+    ctx.fillStyle = coat('#1d2326', -9, 10, 0.22, 0.25);
+    ctx.beginPath();
+    ctx.ellipse(0, 1.2, 5.2, 9.4, 0.03, 0, TAU);
+    ctx.fill();
+
+    // Scalloped bronze-grey sheen on chest & shoulders
+    ctx.strokeStyle = 'rgba(130,145,142,0.38)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      ctx.arc(0.4, -2 + i * 2.2, 3.2 - i * 0.2, 0.15, Math.PI - 0.15);
+    }
+    ctx.stroke();
+
+    // Slender S-curved neck and head
+    ctx.save();
+    ctx.translate(0.8, -8.5 + breath * 0.3);
+    ctx.fillStyle = '#1b2124';
+    ctx.beginPath();
+    ctx.moveTo(-2.1, 2.5);
+    ctx.quadraticCurveTo(-1.8, -3.5, 0.6, -5.5);
+    ctx.lineTo(2.8, -4.2);
+    ctx.quadraticCurveTo(1.8, -1.2, 2.1, 2.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Small white chin spot characteristic of Little cormorant
+    ctx.fillStyle = '#ebe8df';
+    ctx.beginPath();
+    ctx.ellipse(2.6, -4.1, 1.35, 0.85, 0.15, 0, TAU);
+    ctx.fill();
+
+    // Crown & head
+    ctx.fillStyle = '#1b2124';
+    ctx.beginPath();
+    ctx.ellipse(1.4, -5.4, 2.9, 2.1, 0.05, 0, TAU);
+    ctx.fill();
+
+    // Slender grey-horn bill with sharp hooked tip
+    ctx.fillStyle = '#8b887e';
+    ctx.beginPath();
+    ctx.moveTo(3.6, -6.1);
+    ctx.lineTo(9.4, -5.4);
+    ctx.lineTo(9.0, -4.0);
+    ctx.lineTo(8.3, -4.6);
+    ctx.lineTo(3.5, -4.6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Emerald-green eye with glint
+    ctx.fillStyle = '#2fa878';
+    ctx.beginPath();
+    ctx.arc(2.4, -5.6, 0.82, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#101414';
+    ctx.beginPath();
+    ctx.arc(2.45, -5.6, 0.4, 0, TAU);
+    ctx.fill();
+    glint(2.6, -5.8, 0.22);
     ctx.restore();
   }
 
@@ -3817,7 +4395,11 @@
     ctx.save();
     ctx.translate(a.x, a.y);
     ctx.scale(a.dir * a.scale, a.scale);
-    const bob = a.fly ? Math.sin(t * 5 + a.phase) * 3.5 : still ? Math.sin(t * 1.4 + a.phase) * 0.4 : Math.sin(tt * 3.2 + a.phase) * 1.6;
+    const bob = a.fishPhase === 'hover' ? Math.sin(t * 9 + a.phase) * 1.4
+      : (a.fishPhase === 'toHover' || a.fishPhase === 'dive' || a.fishPhase === 'return') ? 0
+      : a.fly ? Math.sin(t * 5 + a.phase) * 3.5
+      : still ? Math.sin(t * 1.4 + a.phase) * 0.4
+      : Math.sin(tt * 3.2 + a.phase) * 1.6;
     ctx.translate(0, bob);
     if (a.kind === 'squirrel') {
       const fade = squirrelAlpha(a);
@@ -3838,7 +4420,7 @@
       ctx.rect(-95, -95, 190, 95 + feet + 1);
       ctx.clip();
       ctx.translate(0, feet * 0.45);
-    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant' && a.kind !== 'monkey' && a.kind !== 'gaur' && a.kind !== 'tiger') {
+    } else if (headLow && a.kind !== 'deer' && a.kind !== 'elephant' && a.kind !== 'monkey' && a.kind !== 'gaur' && a.kind !== 'tiger' && a.kind !== 'porcupine') {
       // Lean forward so the head reaches the ground (deer/gaur/elephant/tiger lower head/neck instead)
       ctx.rotate((a.kind === 'peacock' ? 0.24 : 0.13) + Math.sin(t * 1.5 + a.phase) * 0.02);
     }
@@ -3860,6 +4442,9 @@
     else if (a.kind === 'smallBird') drawSmallBird(a, t);
     else if (a.kind === 'squirrel') drawSquirrel(a, t);
     else if (a.kind === 'owl') drawOwl(a, t);
+    else if (a.kind === 'kingfisher') drawKingfisher(a, t);
+    else if (a.kind === 'cormorant') drawCormorant(a, t);
+    else if (a.kind === 'porcupine') drawPorcupine(a, t);
     else if (a.kind === 'monkey') drawMonkey(a, t);
 
     ctx.restore();
@@ -4056,6 +4641,10 @@
     }
 
     if (a.state === 'perch') {
+      if (a.fishing) {
+        updateFishingKingfisher(a, dt);
+        return;
+      }
       if (a.hop) {
         if (moveToward(a, a.hop.x, a.hop.y, a.hop.speed || 72, dt)) {
           a.seatIndex = a.hop.seatIndex;
@@ -4356,6 +4945,100 @@
     return list;
   }
 
+  function updateFishingKingfisher(a, dt) {
+    if (elapsed >= a.leaveAt) { a.gone = true; return; }
+    if (a.eatFishTimer > 0) {
+      a.eatFishTimer -= dt;
+      if (a.eatFishTimer <= 0) a.hasFish = false;
+    }
+    a.fishTimer -= dt;
+    if (a.fishPhase === 'perch') {
+      a.onSnag = true;
+      a.x = a.perchX;
+      a.y = a.perchY;
+      if (a.fishTimer <= 0) {
+        a.hasFish = false;
+        // Randomly decide to fish or keep watching from the branch (like grazing/drinking)
+        if (!testMode && Math.random() < 0.38) {
+          a.activity = a.activity === 'eat' ? 'wait' : 'eat';
+          a.fishTimer = rand(3.5, 6.5);
+          return;
+        }
+        if (a.fishStyle === 'hover') {
+          a.hoverX = clamp(a.perchX - rand(w * 0.11, w * 0.18), w * 0.62, w * 0.80);
+          a.hoverY = clamp(a.perchY - rand(h * 0.06, h * 0.11), h * 0.66, h * 0.77);
+          a.waterX = a.hoverX;
+          a.waterY = clamp(shoreYAt(a.waterX) + h * 0.06, h * 0.84, h * 0.93);
+          a.fishPhase = 'toHover';
+          a.onSnag = false;
+        } else {
+          a.waterX = clamp(a.perchX - rand(w * 0.04, w * 0.10), w * 0.66, w * 0.88);
+          a.waterY = clamp(shoreYAt(a.waterX) + h * 0.055, h * 0.83, h * 0.92);
+          a.fishPhase = 'dive';
+          a.onSnag = false;
+          a.dir = a.waterX >= a.x ? 1 : -1;
+        }
+      }
+    } else if (a.fishPhase === 'toHover') {
+      a.onSnag = false;
+      a.dir = a.hoverX >= a.x ? 1 : -1;
+      const dx = a.hoverX - a.x, dy = a.hoverY - a.y, d = Math.hypot(dx, dy);
+      const step = 115 * dt;
+      if (d <= step) {
+        a.x = a.hoverX;
+        a.y = a.hoverY;
+        a.dir = -1;
+        a.fishPhase = 'hover';
+        a.fishTimer = rand(2.2, 3.6);
+      } else {
+        a.x += (dx / d) * step;
+        a.y += (dy / d) * step;
+      }
+    } else if (a.fishPhase === 'hover') {
+      a.onSnag = false;
+      a.x = a.hoverX + Math.sin(elapsed * 2.5 + a.phase) * 2.0;
+      a.y = a.hoverY + Math.cos(elapsed * 3.2 + a.phase) * 1.4;
+      if (a.fishTimer <= 0) {
+        a.fishPhase = 'dive';
+        a.dir = a.waterX >= a.x ? 1 : -1;
+      }
+    } else if (a.fishPhase === 'dive') {
+      a.onSnag = false;
+      const dx = a.waterX - a.x, dy = a.waterY - a.y, d = Math.hypot(dx, dy);
+      const step = 215 * dt;
+      if (d <= step) {
+        a.x = a.waterX;
+        a.y = a.waterY;
+        a.hasFish = true;
+        a.eatFishTimer = 0;
+        if (window.WildlifeWaterOptics) {
+          window.WildlifeWaterOptics.noteDrink(a.waterX, a.waterY, waterOpticsEnv());
+        }
+        a.fishPhase = 'return';
+      } else {
+        a.x += (dx / d) * step;
+        a.y += (dy / d) * step;
+      }
+    } else if (a.fishPhase === 'return') {
+      a.onSnag = false;
+      a.dir = a.perchX >= a.x ? 1 : -1;
+      const dx = a.perchX - a.x, dy = a.perchY - a.y, d = Math.hypot(dx, dy);
+      const step = 130 * dt;
+      if (d <= step) {
+        a.x = a.perchX;
+        a.y = a.perchY;
+        a.onSnag = true;
+        a.dir = -1;
+        a.fishPhase = 'perch';
+        a.eatFishTimer = 2.4;
+        a.fishTimer = rand(4.5, 8.0);
+      } else {
+        a.x += (dx / d) * step;
+        a.y += (dy / d) * step;
+      }
+    }
+  }
+
   function idleArrival(partial, x, y) {
     return {
       ...partial,
@@ -4554,10 +5237,11 @@
       const stay = gallery ? 40 : rand(18, 36);
       const occ = occupiedBranchKeys();
       const byTree = new Map();
-      const pool = (spec.kind === 'smallBird' || spec.kind === 'owl') ? branchSeats.concat(snagSeats) : branchSeats;
+      const pool = spec.snagOnly ? snagSeats : (spec.kind === 'smallBird' || spec.kind === 'owl') ? branchSeats.concat(snagSeats) : branchSeats;
       for (const s of pool) {
         if (occ.has(seatKey(s.treeIndex, s.seatIndex))) continue;
-        if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, s);
+        if (spec.snagOnly) byTree.set(seatKey(s.treeIndex, s.seatIndex), s);
+        else if (!byTree.has(s.treeIndex)) byTree.set(s.treeIndex, s);
       }
       let seats = [...byTree.values()];
       for (let i = seats.length - 1; i > 0; i--) {
@@ -4565,23 +5249,36 @@
         const tmp = seats[i]; seats[i] = seats[j]; seats[j] = tmp;
       }
       if (!seats.length) {
-        seats = perchTrees.map(tree => ({ ...tree, treeIndex: tree.treeIndex, seatIndex: 0 }));
+        if (spec.snagOnly) {
+          if (!gallery && !opts.testLabel) return;
+          seats = snagSeats.slice(0, 1);
+        } else {
+          seats = perchTrees.map(tree => ({ ...tree, treeIndex: tree.treeIndex, seatIndex: 0 }));
+        }
       }
       if (!seats.length) return;
       const n = Math.min(count, seats.length);
       for (let i = 0; i < n; i++) {
         const tree = seats[i % seats.length];
+        const isKf = spec.kind === 'kingfisher';
+        const isPied = isKf && spec.sub === 'pied';
         creatures.push({
           ...spec,
           treeIndex: tree.treeIndex,
           seatIndex: tree.seatIndex,
           onSnag: !!tree.snag,
+          fishing: isKf,
+          fishStyle: isKf ? (isPied ? 'hover' : 'perchDive') : undefined,
+          fishPhase: isKf ? 'perch' : undefined,
+          fishTimer: isKf ? rand(2.2, 4.8) : undefined,
+          perchX: tree.x,
+          perchY: tree.y,
           phase: rand(0, 7),
           scale: spec.scale * (i === 0 ? 1 : rand(0.9, 1.05)) * sc,
           alpha: 1,
           age: 0,
           moving: false,
-          dir: Math.random() < 0.5 ? -1 : 1,
+          dir: isKf ? -1 : (Math.random() < 0.5 ? -1 : 1),
           state: 'perch',
           activity: 'eat',
           actTimer: rand(3, 7),
@@ -4828,7 +5525,7 @@
   function drawScene(t, throughLens) {
     drawingLens = !!throughLens;
     drawBackground(t, throughLens);
-    const show = a => !a.binocularOnly || throughLens || testMode;
+    const show = a => !a.binocularOnly || a.silhouette || throughLens || testMode;
     for (const a of creatures) {
       // The snag is drawn in front of ground animals, then the bird is put back on the limb.
       // Fireflies are drawn after the night wash so the blink stays a small bright dot.
@@ -5066,9 +5763,13 @@
         $('messageTitle').textContent = found.name + ' · ' + found.rarity;
         $('messageText').textContent = found.kind === 'monkey'
           ? 'A monkey among the leaves, only clear when you look closely.'
-          : found.perch
-            ? 'A flash of russet in the branches, only clear when you look closely.'
-            : 'A small visitor you would never have noticed with the naked eye.';
+          : found.kind === 'cormorant'
+            ? 'With binoculars up, the dark wing-drying silhouette on the snag resolves into a little cormorant.'
+            : found.kind === 'kingfisher'
+              ? 'Perched on the pool snag watching for minnows, only clear through the lens.'
+              : found.perch
+                ? 'A quiet shape in the branches, only clear when you look closely.'
+                : 'A small visitor you would never have noticed with the naked eye.';
       }
     }
     lensFind = found;
@@ -5317,6 +6018,7 @@
   $('zoomIn').addEventListener('click', () => { if (!curtainsClosed && camera) stepCameraZoom(1); });
   $('zoomOut').addEventListener('click', () => { if (!curtainsClosed && camera) stepCameraZoom(-1); });
   $('capture').addEventListener('click', () => { if (!curtainsClosed) capture(); });
+  canvas.addEventListener('dblclick', () => { if (!curtainsClosed && camera) capture(); });
   canvas.addEventListener('pointermove', aimFromPointer);
   canvas.addEventListener('pointerdown', e => {
     if (curtainsClosed) return;

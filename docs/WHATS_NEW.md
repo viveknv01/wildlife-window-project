@@ -4,6 +4,10 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 11/12/2026
 
+- Added day-only common and pied kingfishers on the pool snag that naturally fish on their own (pied hovers in mid-air then plunges; common dives from the branch), a wing-drying little cormorant (silhouette from the window, detailed in the lens), and double-click to capture in camera mode.
+- Redrew the Indian porcupine with a backward-and-upward dome of banded quills and neck crest.
+- Added a night Indian porcupine in groups of 1–3, with banded quills that rattle as it walks, and a larger perched brown fish owl through binoculars or the camera.
+
 - Kept day birds and bird events (peafowl, hornbills, ibis) off at night, and added a perched spotted owlet to find through binoculars or the camera.
 - Dropped Morning/Night period words from the header clock; icon, time, and weather stay.
 - Added soft drifting day clouds and a denser night starfield with a light twinkle.
