@@ -4,6 +4,7 @@ Newest work first. When a feature or fix is finished, add a short outcome bullet
 
 ## 11/12/2026
 
+- Added a mobile Full view that fills the screen like a film. Binoculars, camera, capture, and close appear only after a touch, then fade.
 - Added a Control time setting, off by default. When it is on, tapping the clock sets the window time for this visit.
 - Opening a fresh window when that time changes, so the clearing matches the new hour.
 - Added day-only common and pied kingfishers on the pool snag that naturally fish on their own (pied hovers in mid-air then plunges; common dives from the branch), a wing-drying little cormorant (silhouette from the window, detailed in the lens), and double-click to capture in camera mode.

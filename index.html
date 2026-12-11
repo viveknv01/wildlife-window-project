@@ -52,6 +52,17 @@
       <div class="curtain" id="curtain" aria-hidden="false">
         <div class="curtain-fabric" aria-hidden="true"></div>
       </div>
+      <div class="fullview-bar" id="fullviewBar" inert aria-hidden="true">
+        <button class="fullview-btn" id="fullviewBinoculars" type="button" aria-pressed="false" aria-label="Binoculars"><span aria-hidden="true">◉◉</span><span>Binoculars</span></button>
+        <button class="fullview-btn" id="fullviewCamera" type="button" aria-pressed="false" aria-label="Camera"><span aria-hidden="true">▢</span><span>Camera</span></button>
+        <div class="fullview-zoom" id="fullviewZoom" hidden>
+          <button class="fullview-zoom-btn" id="fullviewZoomOut" type="button" aria-label="Zoom out">−</button>
+          <span id="fullviewZoomLabel">2.2×</span>
+          <button class="fullview-zoom-btn" id="fullviewZoomIn" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <button class="fullview-btn fullview-capture" id="fullviewCapture" type="button">Capture</button>
+        <button class="fullview-btn" id="fullviewClose" type="button">Close</button>
+      </div>
     </section>
 
     <section class="control-panel">
@@ -69,6 +80,7 @@
           <button class="zoom-btn" id="zoomIn" type="button" aria-label="Zoom in">+</button>
         </div>
         <button class="capture-button" id="capture"><span class="camera-icon">◎</span><span>Capture</span></button>
+        <button class="binoc-button fullview-open" id="fullviewOpen" type="button">Full view</button>
       </div>
     </section>
 

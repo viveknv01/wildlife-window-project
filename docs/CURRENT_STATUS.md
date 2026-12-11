@@ -30,6 +30,7 @@ Last updated: 2026-12-11
 - Dev-only URL gallery for testing (not normal play): `?test=1A` cycles animals, `?test=1E` cycles events; optional `&i=N` starts at index N; tap scene or Capture to advance. Full index lists are in [`CONTENT_AND_RARITY.md`](CONTENT_AND_RARITY.md). `?time=HH:MM` freezes the clock and lighting evaluation
 - Opening curtains: on each visit the window starts covered and the fabric raises smoothly. The clearing may already hold wildlife (often empty, sometimes a normal group, and on a lucky roll a Rare or rarer event). Animals are placed in frame, not walking in from off-screen
 - Settings (footer): “Always raise curtains on open” (`ww_always_curtain_raised`, default off), “Sharper camera captures” (`ww_camera_hq_capture`, default off), “Real-time window lighting” (`ww_realtime_lighting`, default on), “Night through the window” (`ww_night_enabled`, default on), and “Control time” (`ww_control_time`, default off). Those are the only values stored. The chosen clock time, sightings, and captures are still not saved. The test gallery skips the curtain
+- Mobile Full view (small or touch screens): the window fills the display, the page does not scroll, and the header, observation text, footer, and forest labels hide. The browser is asked to turn sideways. Binoculars, camera, capture, and close sit on the picture and appear only after a touch, then fade. Zoom joins them while the camera is up. Full view is not stored. iPhone Safari cannot force landscape; the picture still fills the screen
 
 ## Known limitations
 
@@ -42,6 +43,7 @@ Last updated: 2026-12-11
 - Small optics birds (babblers, pittas, thrush) use distinct stance, crest, and bill shapes under magnification.
 - Behaviour was checked with a headless simulation and in a desktop browser at narrow width; mobile pathing around the pool and downward foliage exits was fixed after a stuck-centre report. Binocular aiming by touch was checked with simulated touch events only.
 - Through the binoculars the whole scene is drawn twice per frame (dimmed window plus magnified lens); frame rate on lower-end phones has not been measured.
+- Mobile Full view can ask Android Chrome to turn sideways. iPhone Safari keeps the filled screen and leaves rotation to the player.
 - The downloaded capture is the rendered scene canvas. With the camera raised the framed patch is redrawn without the HUD. If “Sharper camera captures” is on, that patch is redrawn up to about 1600px on the long side; if that fails, the normal-density crop is used. Binocular captures stay a crop of the lens.
 
 ## Next recommended tasks
