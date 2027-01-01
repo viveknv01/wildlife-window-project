@@ -76,7 +76,7 @@
   }
 
   function drawClouds(ctx, t, env) {
-    const tint = CLOUD_TINT[env.mood];
+    const tint = env.rain ? { rgb: '49,66,83', alpha: 0.42 * env.rain } : CLOUD_TINT[env.mood];
     if (!tint) return;
     ctx.save();
     ctx.beginPath();
@@ -85,7 +85,7 @@
     for (let i = 0; i < CLOUD_COUNT; i++) {
       const speed = 3.5 + hash(i * 11.1) * 4.5;
       const base = hash(i * 7.3 + 1) * (env.w + 180);
-      const x = ((base + t * speed) % (env.w + 220)) - 110;
+      const x = ((base + (t + env.cloudDrift) * speed) % (env.w + 220)) - 110;
       const y = env.h * (0.06 + hash(i * 13.9 + 2) * 0.16);
       const scale = env.h * (0.028 + hash(i * 19.1) * 0.022);
       drawCloudBlob(ctx, x, y, scale, tint, i * 50 + 20);
@@ -98,7 +98,7 @@
 
   function draw(ctx, t, env) {
     if (!ctx || !env || !env.w || !env.h) return;
-    if (env.mood === 'night') drawTwinkles(ctx, t, env);
+    if (env.mood === 'night' && !env.rain) drawTwinkles(ctx, t, env);
     else drawClouds(ctx, t, env);
   }
 

@@ -43,6 +43,7 @@ The prototype includes these species and variants. Index `i` matches the array o
 | 34 | Common kingfisher | Common | Day only · binoculars or camera · perched only on the bare pool snag; periodically plunges into the water to fish; the window shows a splash, not the bird |
 | 35 | Pied kingfisher | Uncommon | Day only · binoculars or camera · crested black-and-white kingfisher on the pool snag; flies out to hover in mid-air before plunging to fish; the window shows a splash, not the bird |
 | 36 | Little cormorant | Common | Day only · perched on the pool snag spreading its wings to dry; visible as a dark silhouette with the naked eye, clear through binoculars or the camera |
+| 37 | Mugger crocodile | Very rare | Day or night · adults approach from the right and alarm prey. A juvenile can bask alone (12% of visits) or with an adult on the half-submerged log, never the kingfisher snag. |
 
 Tiger, Leopard, Black Leopard, and Wild Dog are predators (`predator: true`).
 
@@ -143,12 +144,23 @@ When the last animal leaves, the forest stays empty for a while:
 
 All of these settings (linger chance, activity lists, crowd acceptance, quiet delays) are near the top of the behaviour section in `js/game.js`.
 
+## Weather
+
+After 60–120 seconds of clear play the game rolls a 35% chance of weather. A miss starts another clear interval. One spell lasts 35–65 seconds, including five-second fades, followed by another clear interval. The weights below are relative only to other weather, independent of wildlife encounters.
+
+- 0 Windy (Rare, 4): stronger foliage movement and drifting leaves. Ground animals lean and favour walking.
+- 1 Mist (Rare, 4): drifting fog; slower movement and quieter activities.
+- 2 Rain (Very rare, 1.5): dimmer light and pool rings. Birds and drinkers leave, some animals seek cover, and canopy monkeys pause their leaps.
+- 3 Storm (Very rare, 0.5): heavier rain, gusts and silent lightning. Prey may run for cover, fireflies disappear and new small visitors wait. Reduced motion disables the flash.
+
 ## Dev test gallery (not for regular play)
 
 Use these URLs to preview every animal or event one by one (works on desktop and mobile):
 
 - Animals: `index.html?test=1A` or `index.html?test=1A&i=N`
+- Mugger previews: `?test=1A&i=37` shows an adult and juvenile; add `&water=1` for two adults, one mostly submerged, or `&young=1` for the juvenile alone. Adults take 14 seconds to crawl into place or nine seconds to swim in.
 - Events: `index.html?test=1E` or `index.html?test=1E&i=N`
+- Weather: `index.html?test=1W` or `index.html?test=1W&i=3&time=21:00` for a night storm. Use indices 0–3 above. Deer demonstrate reactions; each preview repeats until advanced. Animal and encounter galleries stay clear.
 - Frozen clock and lighting: `index.html?time=HH:MM` (24-hour, e.g. `?time=21:30`). Invalid or missing `time` uses the real local clock. Can be combined with `test`. With Control time on, a time set from the clock replaces this for the visit; Now, or turning Control time off, returns to `?time=` or the live clock.
 
 Tap the scene (or Capture) to advance to the next index. While the binoculars are up, tapping the scene aims the lens instead, so use Capture to advance. Normal play is unchanged when `?test=` is omitted.

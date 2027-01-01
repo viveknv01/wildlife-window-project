@@ -41,6 +41,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 - [x] Richer procedural forest and animal art (shading, texture, detail)
 - [x] Pool as the near edge of a large organic water body in the lower right, with live caustics; land-only pathing on the grass
 - [x] Leafless tree standing in the pool, with bare bird perches, in-water rocks, a half-sunk log, wet rings, and a faint branch reflection
+- [x] Mugger crocodiles approaching from the right on shore or in water, with paired or solo juvenile sightings on the log
 - [x] Optics-only pool details: drifting leaves and surface ripples through binoculars or the camera, including drink rings at the bank
 - [x] Species head/neck drop for gaur, elephant, and tiger drink/graze (deer already had this)
 - [x] Distinct babbler / pitta / thrush optics silhouettes (crest, stance, bill)
@@ -53,6 +54,7 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
 ## Stage 3 — Environment variation
 
 - [x] Day-to-evening transition (v1: real local time, mood buckets, optional night look, lighting kill switch)
+- [x] Layered woodland, directional light through the canopy, and pool reflections that follow the sun and moon
 - [x] Control time (default off; tap the clock to set a time for this visit only)
 - [ ] Night scene (later)
   - Moon phase tinting night color
@@ -61,8 +63,9 @@ The roadmap is staged. Do not implement later-stage ideas unless the project own
   - [x] Fireflies: common blinking dots at night, plus a rare slow group. A larger, rarer cloud can still come later
   - [x] Owl: spotted owlet on a branch, binoculars or camera only (torch spotting can still come later)
   - Night binoculars: area outside the lens is fully black (stronger than daytime dimming)
-- [ ] Weather variation
+- [x] Weather variation
   - [x] Soft day clouds and denser night stars (v1 sky effects)
+  - [x] Day and night wind, mist, rain and storms with visual lightning, animal reactions and a weather gallery
 - [ ] Seasonal variation
 - [ ] Torch/night-vision mechanics (later)
   - Optional aimable torch beam for spotting

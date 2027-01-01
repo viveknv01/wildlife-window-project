@@ -31,9 +31,9 @@
 
   const palettes = {
     morning: {
-      sky: ['#a7c3b3', '#cfd9b6', '#9fb78f'],
-      sunX: 0.76,
-      sunY: 0.17,
+      sky: ['#76b9b2', '#fff5bd', '#90b785'],
+      sunX: 0.665,
+      sunY: 0.135,
       glow: [
         [0, 'rgba(252,240,196,0.75)'],
         [0.35, 'rgba(248,234,184,0.28)'],
@@ -44,15 +44,15 @@
         [0.55, 'rgba(214,224,196,0.36)'],
         [1, 'rgba(214,224,196,0)']
       ],
-      shaftRgb: '240,230,170',
-      shaftAlpha: 0.11,
+      shaftRgb: '255,241,139',
+      shaftAlpha: 0.28,
       shaftWave: 0.035,
       wash: null,
       mote: 'rgba(250,244,205,0.55)'
     },
     midday: {
       sky: ['#8eb8d4', '#d5e8c8', '#a8c47a'],
-      sunX: 0.62,
+      sunX: 0.65,
       sunY: 0.10,
       glow: [
         [0, 'rgba(255,252,230,0.88)'],
@@ -91,9 +91,9 @@
       mote: 'rgba(255,230,180,0.5)'
     },
     evening: {
-      sky: ['#c9896a', '#e8b07a', '#8a6a58'],
-      sunX: 0.88,
-      sunY: 0.28,
+      sky: ['#86668b', '#ff9950', '#f05433'],
+      sunX: 0.835,
+      sunY: 0.26,
       glow: [
         [0, 'rgba(255,170,90,0.7)'],
         [0.4, 'rgba(255,140,70,0.22)'],
@@ -104,15 +104,15 @@
         [0.55, 'rgba(200,140,100,0.22)'],
         [1, 'rgba(200,140,100,0)']
       ],
-      shaftRgb: '255,160,90',
-      shaftAlpha: 0.07,
+      shaftRgb: '255,148,49',
+      shaftAlpha: 0.26,
       shaftWave: 0.02,
-      wash: 'rgba(255,140,60,0.08)',
+      wash: 'rgba(125,50,45,0.11)',
       mote: 'rgba(255,200,140,0.4)'
     },
     night: {
-      sky: ['#071018', '#12263c', '#0c1c2c'],
-      sunX: 0.68,
+      sky: ['#031333', '#13588b', '#0c2842'],
+      sunX: 0.655,
       sunY: 0.16,
       glow: [
         [0, 'rgba(186,210,250,0.34)'],
@@ -124,8 +124,8 @@
         [0.5, 'rgba(6,14,26,0.32)'],
         [1, 'rgba(6,14,26,0.12)']
       ],
-      shaftRgb: '176,204,240',
-      shaftAlpha: 0.045,
+      shaftRgb: '91,193,255',
+      shaftAlpha: 0.12,
       shaftWave: 0.01,
       wash: 'rgba(4,10,22,0.38)',
       vignette: 0.42,

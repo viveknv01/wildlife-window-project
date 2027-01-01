@@ -2,6 +2,18 @@
 
 Newest work first. When a feature or fix is finished, add a short outcome bullet under today’s date at the top. Do not list tooling, plans, or docs-only chores unless the player-facing product changed.
 
+## 01/01/2027
+
+- Slowed the crocodiles’ crawl along the bank.
+- Made adult crocodiles approach from the right and added solo juvenile sightings on the fallen log.
+- Added very rare Mugger crocodiles basking at the shore or surfacing in the pool, sometimes with a youngster on the fallen log.
+- Upgraded animal artwork with sunlit rim highlights, deeper coat shading, sculpted anatomical legs and hooves, muscle contours, and finer antlers, horns, trunks, and plumage.
+- Refined wind with swaying background trees, rippling clearing grass, and ground-level skittering leaves instead of constant airborne leaves; improved rain with layered depth streaks, ground splashes, and wet mist.
+- Added occasional wind, mist, rain and thunderstorms with silent lightning by day and night.
+- Made wildlife react to the weather, from resting in mist to running for cover in storms.
+- Added deeper layers of trees, a leafier canopy, and patches of light across the grass.
+- Gave morning, sunset, and moonlight distinct colours and reflected them in the pool.
+
 ## 11/12/2026
 
 - Added a Refresh icon in the top-right of Full view. It appears with the other film buttons after a touch, and it opens a new look through the window without leaving Full view.

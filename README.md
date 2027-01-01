@@ -9,6 +9,7 @@ This repository contains the playable first prototype and the product/technical 
 ## Current prototype
 
 - One illustrated jungle environment and one window view
+- Day and night weather with wildlife reactions: wind, mist, rain and storms with silent lightning. Preview with `?test=1W` and tap the scene to cycle, or use `?test=1W&i=3&time=21:00` for a night storm.
 - Live local clock in the header; window light follows the time when Real-time window lighting is on (morning through evening, optional night). Control time is off unless the player turns it on, then a tap on the clock sets a time for this visit only
 - 30 animal/bird entries (with small herds for deer, gaur, hares, peahens, and monkeys, a rare lone gaur bull, and wild dog packs), including 8 animals that are only visible through the binoculars or the camera (two babblers, two mongooses, two pittas, a perched Malabar giant squirrel, and a perched Orange-headed thrush). Monkeys may stand in the clearing or sit in the canopy; a canopy visit is optics-only, with a rustle in the leaves
 - 14 special wildlife encounter events (Common, Rare, Very rare, Ultra Rare, and Legendary)
@@ -54,6 +55,7 @@ wildlife-window/
 │   ├── sky-effects.js     # Soft day clouds and denser night stars
 │   ├── fireflies.js       # Night blinking dots and the slow firefly group
 │   ├── water-optics.js    # Optics-only pool leaves and surface ripples
+│   ├── weather.js         # Weather types, particles, lighting washes and rain rings
 │   └── game.js            # Canvas rendering and prototype game logic
 ├── assets/
 │   ├── README.md          # Guidance for future art/audio assets

@@ -21,6 +21,7 @@ index.html
    ├── js/sky-effects.js    # drifting day clouds and denser night stars
    ├── js/fireflies.js      # night blinking dots and the slow firefly group
    ├── js/water-optics.js   # optics-only pool leaves and surface ripples
+   ├── js/weather.js        # weather weights, atmospheric effects and rain rings
    └── js/game.js
          ├── animal definitions and rarity weights
          ├── opening curtain reveal
@@ -40,6 +41,7 @@ index.html
 - `js/sky-effects.js` draws soft drifting day clouds and denser night stars (with a light twinkle). `js/game.js` caches sky and forest separately so clouds sit between them.
 - `js/fireflies.js` moves and draws night fireflies. `js/game.js` spawns them and keeps them out of predator flight and gatherings.
 - `js/water-optics.js` draws the close-look pool leaves and surface ripples. `js/game.js` ticks them and shows them only in the magnified binoculars or camera pass.
+- `js/game.js` advances weather once per frame, independently of lighting and encounters. `js/weather.js` draws from that shared state so the window, lens and PNG redraw agree. Animal reactions run once per visitor per spell. No weather state is saved.
 - `js/game.js` currently contains the animal definitions, weighted selection, opening reveal, spawn timing, drawing functions, animation loop, binoculars, and capture behaviour.
 - The canvas is resized to its displayed dimensions and uses a capped device pixel ratio.
 - Animal appearances are generated in the browser. There is no server-side spawn system.

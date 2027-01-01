@@ -1,4 +1,4 @@
-const CACHE = 'wildlife-window-v43';
+const CACHE = 'wildlife-window-v50';
 const FILES = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const FILES = [
   './js/sky-effects.js',
   './js/fireflies.js',
   './js/water-optics.js',
+  './js/weather.js',
   './js/game.js',
   './manifest.webmanifest',
   './assets/icons/favicon.png'
